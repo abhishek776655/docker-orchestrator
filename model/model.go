@@ -44,7 +44,12 @@ type Node struct {
 	ID string
 	// DisplayName is the operator's name for the node ("" = show the ID).
 	// Renaming a node changes only this.
-	DisplayName  string
+	DisplayName string
+	// Reliability is the operator's word on how dependable the machine is:
+	// "always-on" or "laptop"; empty means decide from what the agent
+	// reports (a battery makes it a laptop). Stateful services prefer
+	// always-on nodes.
+	Reliability  string
 	Address      string
 	Architecture string
 	Labels       map[string]string
@@ -462,7 +467,11 @@ type ScoreFactors struct {
 	// GroupFit is 1 on a node that already holds other members of the
 	// workload's group, 0 otherwise, so a group tends to stay together.
 	GroupFit float64
-	Total    float64
+	// ReliabilityFit is 1 on an always-on node and 0 on a laptop, and only
+	// counts for stateful workloads (they are never moved automatically, so a
+	// sleeping node holding one takes the stack down).
+	ReliabilityFit float64
+	Total          float64
 }
 
 // Decision is the full, inspectable outcome of one scheduling attempt

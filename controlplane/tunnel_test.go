@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -188,5 +189,77 @@ func TestRequestPollReturnsAtOnceWhenASessionIsQueued(t *testing.T) {
 	}
 	if specs := svc.tunnels.pollSpecs(t.Context(), "node-b", 50*time.Millisecond); len(specs) != 0 {
 		t.Fatalf("a fetched session was handed out twice: %v", specs)
+	}
+}
+
+func TestSettingReliabilityIsCheckedAndStored(t *testing.T) {
+	svc := liveLogTestService(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/admin/nodes/{id}/reliability", svc.handleSetNodeReliability)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	post := func(node, body string) int {
+		resp, err := http.Post(srv.URL+"/v1/admin/nodes/"+node+"/reliability", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	stored := func() string {
+		nodes, _ := svc.store.ListNodes(t.Context())
+		for _, n := range nodes {
+			if n.ID == "node-b" {
+				return n.Reliability
+			}
+		}
+		return "?"
+	}
+	if post("node-b", `{"reliability":"laptop"}`) != 200 || stored() != "laptop" {
+		t.Fatalf("laptop not stored: %q", stored())
+	}
+	if post("node-b", `{"reliability":"auto"}`) != 200 || stored() != "" {
+		t.Fatalf("auto should clear it: %q", stored())
+	}
+	if post("node-b", `{"reliability":"sometimes"}`) != http.StatusBadRequest {
+		t.Fatal("a made-up class must be refused")
+	}
+	if post("ghost", `{"reliability":"laptop"}`) != http.StatusNotFound {
+		t.Fatal("an unknown node must be a 404")
+	}
+}
+
+func TestAHeartbeatAfterALongGapRecordsAResumeEvent(t *testing.T) {
+	svc := liveLogTestService(t)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/nodes/{id}/heartbeat", svc.handleHeartbeat)
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	beat := func(gap int) {
+		body := `{"gap_seconds":` + strconv.Itoa(gap) + `}`
+		resp, err := http.Post(srv.URL+"/v1/nodes/node-b/heartbeat", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+	}
+	count := func() int {
+		events, _ := svc.store.ListEvents(t.Context(), 50, "")
+		n := 0
+		for _, e := range events {
+			if e.Type == "node_resumed" && e.NodeID == "node-b" {
+				n++
+			}
+		}
+		return n
+	}
+	beat(5)
+	beat(0)
+	if count() != 0 {
+		t.Fatal("an ordinary heartbeat must not record a resume")
+	}
+	beat(7200)
+	if count() != 1 {
+		t.Fatalf("resume events = %d, want 1", count())
 	}
 }

@@ -307,6 +307,9 @@ the control plane. 'haco start' and 'haco agent run' bring the same services bac
   join-token              print a one-time command that joins another machine
   cordon <id>             keep new services off this node; running ones continue
   uncordon <id>           allow new services again
+  reliability <id> always-on|laptop|auto
+                          how dependable the machine is; databases and other stateful services
+                          prefer always-on nodes (auto: a battery means laptop)
   rename <id> <name>      set a display name ("" clears it); the ID never changes
   limit <id> --cpus N --memory SIZE
                           cap what the scheduler may reserve, e.g. --cpus 4 --memory 8GiB

@@ -881,6 +881,12 @@ func node(baseURL string, args []string) error {
 		return post(baseURL, "/v1/admin/nodes/"+neturl.PathEscape(rest[0])+"/"+args[0], []byte(`{}`))
 	case "rename":
 		return setNodeName(baseURL, rest)
+	case "reliability":
+		if len(rest) != 2 {
+			return fmt.Errorf("usage: haco node reliability <id> always-on|laptop|auto")
+		}
+		body, _ := json.Marshal(map[string]string{"reliability": rest[1]})
+		return post(baseURL, "/v1/admin/nodes/"+neturl.PathEscape(rest[0])+"/reliability", body)
 	case "limit":
 		return setNodeLimits(baseURL, rest)
 	case "revoke":

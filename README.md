@@ -220,6 +220,7 @@ Compose file there and `-p` (the project name) to the folder's name, as in
 | Cordon / uncordon a node | `haco node cordon <id>`, `haco node uncordon <id>` |
 | Name a node | `haco node rename <id> "Studio Mac"` |
 | Cap a node's resources | `haco node limit <id> --cpus 4 --memory 8GiB` |
+| Mark a node always-on or a laptop | `haco node reliability <id> always-on\|laptop\|auto` |
 | Remove a node | `haco node rm <id>` |
 | Terminal dashboard | `haco tui` |
 | Audit events | `haco events [project]` |
@@ -288,6 +289,7 @@ steps aside.
 | `HACO_LISTEN_ADDR` | `127.0.0.1:8099` | Operator API and web console address |
 | `HACO_AGENT_LISTEN_ADDR` | `:8443` | Agent API (mTLS) |
 | `HACO_DATA_DIR` | `~/.haco` | Database, credentials, TLS identity, volumes |
+| `HACO_KEEP_AWAKE` | on | Set to `0` on a node to stop its agent holding the machine awake (`caffeinate` / a systemd inhibit lock) while it runs services |
 | `HACO_STASH_DIR` | system temp dir | Where the control plane keeps the tarballs (build contexts, volume seeds, snapshots) agents fetch; they live on disk, not in memory, and are removed at the next start |
 | `HACO_ADOPT_DOCKER_VOLUMES` | on | Set to `0` to stop seeding a named volume from the Docker volume `docker compose up` would have created |
 | `HACO_NODE_ID` | saved in `~/.haco/node-id` | Override this machine's node ID |

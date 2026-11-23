@@ -26,11 +26,13 @@ type Weights struct {
 	Spread float64
 	// Group weighs holding the rest of the workload's group.
 	Group float64
+	// Reliability weighs an always-on node for stateful workloads.
+	Reliability float64
 }
 
 // DefaultWeights favors CPU/memory headroom, with thermal and image-cache
 // locality as smaller tie-breaking signals (SRS §9.3, M7).
-var DefaultWeights = Weights{CPU: 0.35, Memory: 0.35, Thermal: 0.1, Cache: 0.1, Spread: 0.1, Group: 0.3}
+var DefaultWeights = Weights{CPU: 0.35, Memory: 0.35, Thermal: 0.1, Cache: 0.1, Spread: 0.1, Group: 0.3, Reliability: 0.25}
 
 type nodeState struct {
 	node         model.Node
@@ -306,20 +308,25 @@ func (s *Scheduler) score(ns *nodeState, w model.Workload) model.ScoreFactors {
 	thermalFit := thermalFit(n.Thermal)
 	cacheFit := cacheFit(n.CachedImages, w.Image)
 	spreadFit := spreadFit(n.Allocatable.CPUMillis, ns.count)
+	reliabilityFit := 0.0
+	if w.Storage.Class == model.NodeLocalPersistent && alwaysOn(n) {
+		reliabilityFit = 1
+	}
 	groupFit := 0.0
 	if w.Group != "" && ns.groups[w.Group] > 0 {
 		groupFit = 1
 	}
 
 	return model.ScoreFactors{
-		NodeID:     n.ID,
-		CPUFit:     cpuFit,
-		MemoryFit:  memFit,
-		ThermalFit: thermalFit,
-		CacheFit:   cacheFit,
-		SpreadFit:  spreadFit,
-		GroupFit:   groupFit,
-		Total:      s.weights.CPU*cpuFit + s.weights.Memory*memFit + s.weights.Thermal*thermalFit + s.weights.Cache*cacheFit + s.weights.Spread*spreadFit + s.weights.Group*groupFit,
+		NodeID:         n.ID,
+		CPUFit:         cpuFit,
+		MemoryFit:      memFit,
+		ThermalFit:     thermalFit,
+		CacheFit:       cacheFit,
+		SpreadFit:      spreadFit,
+		GroupFit:       groupFit,
+		ReliabilityFit: reliabilityFit,
+		Total:          s.weights.CPU*cpuFit + s.weights.Memory*memFit + s.weights.Thermal*thermalFit + s.weights.Cache*cacheFit + s.weights.Spread*spreadFit + s.weights.Group*groupFit + s.weights.Reliability*reliabilityFit,
 	}
 }
 
@@ -390,4 +397,16 @@ func (s *Scheduler) reserve(ns *nodeState, w model.Workload) {
 	for _, p := range w.Constraints.HostPorts {
 		ns.usedPorts[p] = w.Key()
 	}
+}
+
+// alwaysOn says whether a node can be counted on to stay up: the operator's
+// word if given, otherwise "yes unless the agent reported a battery".
+func alwaysOn(n model.Node) bool {
+	switch n.Reliability {
+	case "always-on":
+		return true
+	case "laptop":
+		return false
+	}
+	return n.Labels["haco.io/form-factor"] != "laptop"
 }

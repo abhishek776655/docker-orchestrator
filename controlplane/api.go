@@ -10,6 +10,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/abhishek/hardware-aware-container-orchestrator/model"
 	"github.com/abhishek/hardware-aware-container-orchestrator/store"
@@ -38,6 +39,7 @@ func NewHandler(svc *Service) http.Handler {
 	mux.HandleFunc("POST /v1/workloads/{project}/{service}/{revision}/move", svc.refuseDuringShutdown(svc.handleMoveWorkload))
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/name", svc.handleSetNodeName)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/limits", svc.handleSetNodeLimits)
+	mux.HandleFunc("POST /v1/admin/nodes/{id}/reliability", svc.handleSetNodeReliability)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/images/remove", svc.handleRemoveNodeImages)
 	mux.HandleFunc("POST /v1/admin/images/push", svc.handleImagePush)
 	mux.HandleFunc("POST /v1/admin/tunnel", svc.handleTunnelOpen)
@@ -244,6 +246,9 @@ type heartbeatRequest struct {
 	CachedImages    []string         `json:"cached_images"`
 	ContainerMemory map[string]int64 `json:"container_memory"`
 	BusyPorts       map[int]string   `json:"busy_ports"`
+	// GapSeconds is how long this agent went without running its loop just
+	// before this heartbeat: the machine slept, or the agent stalled.
+	GapSeconds int `json:"gap_seconds"`
 }
 
 func (svc *Service) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
@@ -254,6 +259,9 @@ func (svc *Service) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 	if err := svc.Heartbeat(r.Context(), id, req.Thermal, req.CachedImages); err != nil {
 		writeError(w, http.StatusNotFound, err)
 		return
+	}
+	if req.GapSeconds >= 30 {
+		svc.store.RecordNodeEvent(r.Context(), id, "node_resumed", fmt.Sprintf("back after %s without running (the machine probably slept; its services were left in place)", (time.Duration(req.GapSeconds)*time.Second).Round(time.Second)))
 	}
 	if err := svc.recoverUnreachable(r.Context(), id); err != nil {
 		log.Printf("recover workloads on %s: %v", id, err)

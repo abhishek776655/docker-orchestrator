@@ -143,6 +143,7 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	_, _ = db.ExecContext(ctx, `ALTER TABLE workloads ADD COLUMN runtime text NOT NULL DEFAULT ''`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN disabled_by_admin integer NOT NULL DEFAULT 0`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN display_name text NOT NULL DEFAULT ''`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN reliability text NOT NULL DEFAULT ''`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN cpu_limit_millis integer NOT NULL DEFAULT 0`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN memory_limit_bytes integer NOT NULL DEFAULT 0`)
 	return &Store{db: db}, nil
@@ -693,6 +694,12 @@ func (s *Store) SetNodeDisplayName(ctx context.Context, id, name string) error {
 	return s.updateNode(ctx, id, `UPDATE nodes SET display_name = ? WHERE id = ?`, name, id)
 }
 
+// SetNodeReliability records the operator's reliability class for a node
+// ("always-on", "laptop", or "" to decide from what the agent reports).
+func (s *Store) SetNodeReliability(ctx context.Context, id, class string) error {
+	return s.updateNode(ctx, id, `UPDATE nodes SET reliability = ? WHERE id = ?`, class, id)
+}
+
 // SetNodeLimits caps how much of a node the scheduler may reserve; zero
 // fields remove that cap. Agents keep reporting detected capacity, so a
 // heartbeat or re-registration never undoes it.
@@ -760,7 +767,7 @@ func (s *Store) RecordNodeEvent(ctx context.Context, nodeID, typ, message string
 
 // ListNodes returns every known node.
 func (s *Store) ListNodes(ctx context.Context) ([]model.Node, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, address, architecture, labels, capabilities, cpu_millis, memory_bytes, availability, disabled_by_admin, heartbeat_at, gpus, thermal, cached_images, display_name, cpu_limit_millis, memory_limit_bytes FROM nodes`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, address, architecture, labels, capabilities, cpu_millis, memory_bytes, availability, disabled_by_admin, heartbeat_at, gpus, thermal, cached_images, display_name, reliability, cpu_limit_millis, memory_limit_bytes FROM nodes`)
 	if err != nil {
 		return nil, err
 	}
@@ -771,7 +778,7 @@ func (s *Store) ListNodes(ctx context.Context) ([]model.Node, error) {
 		var n model.Node
 		var labels, caps, gpus, thermal, cachedImages []byte
 		var availability, heartbeatAt string
-		if err := rows.Scan(&n.ID, &n.Address, &n.Architecture, &labels, &caps, &n.Detected.CPUMillis, &n.Detected.MemoryBytes, &availability, &n.DisabledByAdmin, &heartbeatAt, &gpus, &thermal, &cachedImages, &n.DisplayName, &n.Limits.CPUMillis, &n.Limits.MemoryBytes); err != nil {
+		if err := rows.Scan(&n.ID, &n.Address, &n.Architecture, &labels, &caps, &n.Detected.CPUMillis, &n.Detected.MemoryBytes, &availability, &n.DisabledByAdmin, &heartbeatAt, &gpus, &thermal, &cachedImages, &n.DisplayName, &n.Reliability, &n.Limits.CPUMillis, &n.Limits.MemoryBytes); err != nil {
 			return nil, err
 		}
 		n.Allocatable = capResources(n.Detected, n.Limits)

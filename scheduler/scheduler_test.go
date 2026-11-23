@@ -630,3 +630,38 @@ func TestGroupMembersPreferTheNodeHoldingTheRestOfTheGroup(t *testing.T) {
 		t.Fatalf("ungrouped workload selected %s, want big", d.Selected)
 	}
 }
+
+// Stateful workloads prefer an always-on node over a laptop, whatever the
+// headroom; stateless ones don't care.
+func TestStatefulWorkloadsPreferAnAlwaysOnNode(t *testing.T) {
+	laptop := node("laptop", "amd64", 16000, 32_000_000_000)
+	laptop.Labels = map[string]string{"haco.io/form-factor": "laptop"}
+	tower := node("tower", "amd64", 4000, 8_000_000_000)
+	s := scheduler.New([]model.Node{laptop, tower})
+
+	db := testdata.SmallWorkload("p", "db")
+	db.Storage = model.StoragePolicy{Class: model.NodeLocalPersistent}
+	d, err := s.Schedule(db)
+	if err != nil || d.Selected != "tower" {
+		t.Fatalf("stateful went to %v (%v), want the always-on tower; %+v", d.Selected, err, d.Scores)
+	}
+
+	// The operator can override what the agent reported, both ways.
+	laptop.Reliability = "always-on"
+	tower.Reliability = "laptop"
+	s2 := scheduler.New([]model.Node{laptop, tower})
+	d, _ = s2.Schedule(db)
+	if d.Selected != "laptop" {
+		t.Fatalf("operator's word ignored: selected %s", d.Selected)
+	}
+
+	// A stateless workload is placed on headroom alone (the roomier laptop).
+	s3 := scheduler.New([]model.Node{laptop, tower})
+	api := testdata.SmallWorkload("p", "api")
+	d, _ = s3.Schedule(api)
+	for _, sc := range d.Scores {
+		if sc.ReliabilityFit != 0 {
+			t.Fatalf("stateless workload got a reliability score: %+v", sc)
+		}
+	}
+}

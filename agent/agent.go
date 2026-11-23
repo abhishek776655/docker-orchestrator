@@ -53,7 +53,7 @@ type Config struct {
 // control-plane host agent, its role. Informational only: no scheduling
 // constraint reads them.
 func (c Config) nodeLabels() map[string]string {
-	labels := map[string]string{"os": runtime.GOOS}
+	labels := map[string]string{"os": runtime.GOOS, "haco.io/form-factor": formFactor()}
 	if c.Role != "" {
 		labels["haco.io/role"] = c.Role
 	}
@@ -76,6 +76,8 @@ type Agent struct {
 	locks    keyLocks       // one in-flight handler per workload
 	heavy    chan struct{}  // build/pull slots
 	inflight sync.WaitGroup // workload handlers still running
+
+	awake keepAwake // holds the machine awake while it runs workloads
 }
 
 const memorySampleInterval = 10 * time.Second
@@ -174,14 +176,20 @@ func (a *Agent) Run(ctx context.Context) error {
 	// busy but healthy node would go silent, be marked unavailable after the
 	// heartbeat timeout, and have its workloads rescheduled elsewhere.
 	go func() {
+		defer a.awake.Set(false)
+		var gap sleepGap
 		for {
 			select {
 			case <-ctx.Done():
 				return
 			case <-heartbeat.C:
-				if err := a.heartbeat(ctx); err != nil {
+				gap.tick(time.Now())
+				if err := a.heartbeat(ctx, gap.pending()); err != nil {
 					log.Printf("heartbeat failed: %v", err)
+				} else {
+					gap.reported()
 				}
+				a.updateKeepAwake(ctx)
 			}
 		}
 	}()
@@ -436,7 +444,7 @@ func (a *Agent) busyPorts(ctx context.Context) map[int]string {
 	return busy
 }
 
-func (a *Agent) heartbeat(ctx context.Context) error {
+func (a *Agent) heartbeat(ctx context.Context, gapSeconds int) error {
 	cachedImages, err := a.docker.CachedImages(ctx)
 	if err != nil {
 		log.Printf("list cached images failed: %v", err)
@@ -449,6 +457,7 @@ func (a *Agent) heartbeat(ctx context.Context) error {
 		"cached_images":    cachedImages,
 		"container_memory": memory,
 		"busy_ports":       a.busyPorts(ctx),
+		"gap_seconds":      gapSeconds,
 	}
 	return a.post(ctx, "/v1/nodes/"+a.cfg.NodeID+"/heartbeat", body, nil)
 }

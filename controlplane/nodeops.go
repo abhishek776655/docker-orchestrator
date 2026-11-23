@@ -282,6 +282,29 @@ func (svc *Service) handleSetNodeName(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"id": r.PathValue("id"), "name": name})
 }
 
+func (svc *Service) handleSetNodeReliability(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Reliability string `json:"reliability"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	class := strings.TrimSpace(req.Reliability)
+	if class == "auto" {
+		class = ""
+	}
+	if class != "" && class != "always-on" && class != "laptop" {
+		writeError(w, http.StatusBadRequest, errors.New(`reliability must be "always-on", "laptop" or "auto"`))
+		return
+	}
+	if err := svc.store.SetNodeReliability(r.Context(), r.PathValue("id"), class); err != nil {
+		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"id": r.PathValue("id"), "reliability": class})
+}
+
 func (svc *Service) handleSetNodeLimits(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		CPUMillis   int64 `json:"cpu_millis"`
