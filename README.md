@@ -79,7 +79,8 @@ mkdir -p ~/.haco/web && tar -xzf haco-web.tar.gz -C ~/.haco/web   # control-plan
 haco version
 ```
 
-Releases are cut by pushing a tag: `git tag v0.1.0 && git push origin v0.1.0`
+`scripts/release-local.sh` builds all of it locally (web console, four archives,
+checksums into `./dist`) without publishing. Releases are cut by pushing a tag: `git tag v0.1.0 && git push origin v0.1.0`
 (`.github/workflows/release.yml` runs GoReleaser with `.goreleaser.yaml`).
 A binary built from source reports its version as `dev`.
 
