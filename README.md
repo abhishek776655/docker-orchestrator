@@ -79,6 +79,9 @@ mkdir -p ~/.haco/web && tar -xzf haco-web.tar.gz -C ~/.haco/web   # control-plan
 haco version
 ```
 
+Each release also has `haco-node_<version>_<os>_<arch>.tar.gz`, just `agent` and
+`haco`, to copy to a worker machine (see `NODE.md` inside it).
+
 `scripts/release-local.sh` builds all of it locally (web console, four archives,
 checksums into `./dist`) without publishing. Releases are cut by pushing a tag: `git tag v0.1.0 && git push origin v0.1.0`
 (`.github/workflows/release.yml` runs GoReleaser with `.goreleaser.yaml`).

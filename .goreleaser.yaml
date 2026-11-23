@@ -50,6 +50,15 @@ archives:
     files:
       - LICENSE
       - README.md
+  # Node-only bundle to copy to another machine: the agent (joins and runs
+  # with `agent join <token>`) and haco (for `haco service install agent`).
+  - id: node
+    format: tar.gz
+    builds: [agent, haco]
+    name_template: "haco-node_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - src: NODE.md
+        dst: README.md
 
 checksum:
   name_template: checksums.txt
