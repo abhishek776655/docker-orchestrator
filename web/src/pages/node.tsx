@@ -6,7 +6,7 @@ import { OsMonitor } from '@/components/os-monitor'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ApiError, api } from '@/lib/api'
+import { ApiError, api, type Reliability } from '@/lib/api'
 import { OS_LABEL, STATE_LABEL, ageLabel, deriveNodes, offlineHint, stateTone, statusTone } from '@/lib/cluster'
 import { formatMem, liveMemGiB } from '@/lib/memory'
 import { requestLabel } from '@/lib/plan'
@@ -70,6 +70,7 @@ export function NodePage() {
       navigate('/nodes')
     },
   })
+  const setReliability = useMutation({ mutationFn: (value: Reliability) => api.setNodeReliability(id, value), onSuccess: refresh })
   const rename = useMutation({ mutationFn: () => api.setNodeName(id, newName.trim()), onSuccess: async () => { await refresh(); close() } })
   const removeImages = useMutation({
     mutationFn: (images: string[]) => api.removeNodeImages(id, images),
@@ -116,6 +117,8 @@ export function NodePage() {
                 <h1 className={`${mono} m-0 text-[28px] font-medium`}>{node.name}</h1>
                 <Badge tone={stateTone(node.state)}>{STATE_LABEL[node.state]}</Badge>
                 {node.isHost && <Badge tone="info">control-plane host</Badge>}
+                {node.maybeAsleep && <Badge tone="warn">may be asleep</Badge>}
+                {node.isLaptop && !node.maybeAsleep && <Badge tone="off">laptop</Badge>}
               </div>
               <p className={`${mono} m-0 mt-1.5 text-[13px] text-muted-foreground`}>
                 {node.name !== node.id && <>ID {node.id} · </>}{node.address} · {OS_LABEL[node.os]} · {node.arch} · last heartbeat {node.heartbeatAgeSec === null ? 'never' : `${ageLabel(node.heartbeatAgeSec)} ago`}
@@ -142,7 +145,8 @@ export function NodePage() {
       )}
       {node.state === 'offline' && (
         <div role="status" className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3.5 text-bad-fg">
-          <strong className="font-semibold">No heartbeat.</strong> {offlineHint(node)} Start it on that machine with <span className={mono}>haco agent run</span>.
+          <strong className="font-semibold">{node.maybeAsleep ? 'No heartbeat: probably asleep.' : 'No heartbeat.'}</strong> {offlineHint(node)}{' '}
+          {node.maybeAsleep ? <>If it stays silent after waking, start it with <span className={mono}>haco agent run</span>.</> : <>Start it on that machine with <span className={mono}>haco agent run</span>.</>}
         </div>
       )}
 
@@ -201,6 +205,32 @@ export function NodePage() {
             ) : (
               <p className="m-0 text-[13px] text-muted-foreground">No temperature sensor reported. The scheduler treats the node as cool.</p>
             )}
+          </Section>
+
+          <Section title="Reliability">
+            <p className="m-0 text-[13px] text-muted-foreground">
+              Services that keep data prefer an always-on node over a laptop that may sleep. Auto follows what the machine reports
+              {node.reportsLaptop ? ' (it reports a battery, so a laptop).' : ' (no battery reported, so always-on).'}
+            </p>
+            <div role="radiogroup" aria-label="Node reliability" className="flex flex-wrap gap-2">
+              {([['auto', 'Auto'], ['always-on', 'Always-on'], ['laptop', 'Laptop']] as const).map(([value, label]) => (
+                <Button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={node.reliability === value}
+                  variant={node.reliability === value ? 'default' : 'outline'}
+                  disabled={setReliability.isPending}
+                  onClick={() => node.reliability !== value && setReliability.mutate(value)}
+                >
+                  {label}
+                </Button>
+              ))}
+            </div>
+            <p className="m-0 text-[13px]">
+              Treated as <strong className="font-semibold">{node.isLaptop ? 'a laptop' : 'always-on'}</strong>.
+            </p>
+            {setReliability.error && <p role="alert" className="m-0 text-[13px] text-bad-fg">{setReliability.error.message}</p>}
           </Section>
 
           <Section title="Identity">

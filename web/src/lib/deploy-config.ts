@@ -29,7 +29,10 @@ export function defaultConfig(summary: ComposeSummary): DeployConfig {
   return {
     project: sanitizeProject(summary.name ?? ''),
     workingDir: '',
-    hostServices: [],
+    // Chatty groups start on the host, like the control plane's default, so
+    // the list shows what will happen and the user can uncheck a member.
+    // A service that needs a GPU can't be assumed to fit there.
+    hostServices: summary.details.filter((d) => d.group && !d.gpu).map((d) => d.name),
     scope: 'all',
     onlyServices: [],
     noCache: false,
@@ -37,6 +40,51 @@ export function defaultConfig(summary: ComposeSummary): DeployConfig {
     placements: {},
     forced: [],
   }
+}
+
+export interface GroupWarning {
+  group: string
+  /** Members left to the scheduler while others of the group are kept on the host. */
+  apart: string[]
+  /** The members that stay on the host. */
+  together: string[]
+  message: string
+}
+
+const joinNames = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
+
+/**
+ * Chatty groups the host-pin choice splits. A group wholly left to the
+ * scheduler is fine (it keeps free members on one node); one split between
+ * the host and the scheduler is not.
+ */
+export function groupWarnings(summary: ComposeSummary, hostServices: string[], inScope: string[] = summary.services): GroupWarning[] {
+  const groups = new Map<string, string[]>()
+  for (const d of summary.details) {
+    if (d.group && inScope.includes(d.name)) groups.set(d.group, [...(groups.get(d.group) ?? []), d.name])
+  }
+  const out: GroupWarning[] = []
+  for (const [group, members] of groups) {
+    const together = members.filter((m) => hostServices.includes(m))
+    const apart = members.filter((m) => !hostServices.includes(m))
+    if (together.length === 0 || apart.length === 0) continue
+    out.push({
+      group,
+      apart,
+      together,
+      message: `${joinNames(apart)} ${apart.length === 1 ? 'talks' : 'talk'} constantly to ${joinNames(together)}. On another node every message crosses the network and the stack may get slower.`,
+    })
+  }
+  return out
+}
+
+/**
+ * Group members not kept on the host. Sent as `unpin` so the control
+ * plane's default (pin every group member to the host when no host choice is
+ * sent) does not put back what the user unchecked.
+ */
+export function unpinned(summary: ComposeSummary, hostServices: string[]): string[] {
+  return summary.details.filter((d) => d.group && !hostServices.includes(d.name)).map((d) => d.name)
 }
 
 export function sanitizeProject(raw: string): string {

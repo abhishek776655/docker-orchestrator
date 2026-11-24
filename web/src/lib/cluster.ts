@@ -1,5 +1,5 @@
 import type { Tone } from '@/components/ui/badge'
-import type { ApiEvent, ApiGPU, ApiNode, ApiWorkload } from './api'
+import type { ApiEvent, ApiGPU, ApiNode, ApiWorkload, Reliability } from './api'
 import { liveMemGiB } from './memory'
 
 export type NodeState = 'available' | 'throttling' | 'cordoned' | 'offline'
@@ -27,12 +27,27 @@ export interface NodeView {
   heartbeatAgeSec: number | null
   workloads: ApiWorkload[]
   cachedImages: string[]
+  /** The operator's setting; "auto" lets the machine's own report decide. */
+  reliability: Reliability
+  /** Whether the agent reported a battery (haco.io/form-factor=laptop). */
+  reportsLaptop: boolean
+  /** How the scheduler treats the node: a laptop may sleep, so stateful services prefer other nodes. */
+  isLaptop: boolean
+  /** A laptop with no heartbeat: the likeliest reason is that it is asleep, though the control plane cannot tell. */
+  maybeAsleep: boolean
 }
 
 const GIB = 1024 ** 3
 
 export const LABEL_OS = 'os'
 export const LABEL_ROLE = 'haco.io/role'
+export const LABEL_FORM_FACTOR = 'haco.io/form-factor'
+
+// Same rule as scheduler.alwaysOn: the operator's word if given, otherwise
+// "always on unless the agent reported a battery".
+export function nodeReliability(raw: string | undefined): Reliability {
+  return raw === 'always-on' || raw === 'laptop' ? raw : 'auto'
+}
 
 function parseOs(raw: string | undefined): OsKind {
   switch ((raw ?? '').toLowerCase()) {
@@ -65,6 +80,10 @@ export function deriveNodes(nodes: ApiNode[], workloads: ApiWorkload[], now = Da
     const mine = workloads.filter((w) => w.NodeID === n.ID && holdsReservation(w))
     const heartbeat = Date.parse(n.HeartbeatAt)
     const labels = n.Labels ?? {}
+    const state = nodeState(n)
+    const reliability = nodeReliability(n.Reliability)
+    const reportsLaptop = labels[LABEL_FORM_FACTOR] === 'laptop'
+    const isLaptop = reliability === 'auto' ? reportsLaptop : reliability === 'laptop'
     return {
       id: n.ID,
       name: n.DisplayName || n.ID,
@@ -74,7 +93,7 @@ export function deriveNodes(nodes: ApiNode[], workloads: ApiWorkload[], now = Da
       arch: n.Architecture,
       os: parseOs(labels[LABEL_OS]),
       isHost: labels[LABEL_ROLE] === 'host',
-      state: nodeState(n),
+      state,
       labels,
       cpuUsed: mine.reduce((sum, w) => sum + w.Resources.CPUMillis, 0) / 1000,
       cpuCap: n.Allocatable.CPUMillis / 1000,
@@ -86,6 +105,10 @@ export function deriveNodes(nodes: ApiNode[], workloads: ApiWorkload[], now = Da
       heartbeatAgeSec: Number.isNaN(heartbeat) || heartbeat <= 0 ? null : Math.max(0, Math.round((now - heartbeat) / 1000)),
       workloads: workloads.filter((w) => w.NodeID === n.ID),
       cachedImages: n.CachedImages ?? [],
+      reliability,
+      reportsLaptop,
+      isLaptop,
+      maybeAsleep: state === 'offline' && isLaptop && labels[LABEL_ROLE] !== 'host',
     }
   })
 }
@@ -165,6 +188,9 @@ export const STATE_LABEL: Record<NodeState, string> = {
 export function offlineHint(n: NodeView): string {
   const since = n.heartbeatAgeSec === null ? 'No heartbeat yet.' : `No heartbeat for ${ageLabel(n.heartbeatAgeSec)}.`
   const busy = n.workloads.find((w) => w.Status === 'building' || w.Status === 'pulling')
+  if (n.maybeAsleep && !busy) {
+    return `${since} This is a laptop, so it is most likely asleep or off the network. Its containers were left in place and the agent resumes on its own when it wakes.`
+  }
   return busy
     ? `${since} It is ${busy.Status} ${busy.Project}/${busy.Service}. Agents built before the heartbeat fix stop heartbeating during a build.`
     : `${since} The machine may be up while its agent is stopped or unreachable.`

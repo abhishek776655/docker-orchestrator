@@ -10,6 +10,18 @@ const api = process.env.HACO_API ?? 'http://127.0.0.1:8099'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  server: { proxy: { '/v1': { target: api, changeOrigin: true } } },
+  server: {
+    proxy: {
+      '/v1': {
+        target: api,
+        changeOrigin: true,
+        ws: true,
+        // The control plane only accepts a shell WebSocket whose Origin is its
+        // own host; in dev the page's origin is the Vite server's, so say it
+        // is the API's, as the proxy does for the Host header.
+        configure: (proxy) => proxy.on('proxyReqWs', (req) => req.setHeader('origin', api)),
+      },
+    },
+  },
   test: { environment: 'node', include: ['src/**/*.test.ts'] },
 })

@@ -70,7 +70,13 @@ export function NodesPage() {
                     </span>
                   </Link>
                 </td>
-                <td className="px-4 py-3"><Badge tone={stateTone(n.state)}>{STATE_LABEL[n.state]}</Badge></td>
+                <td className="px-4 py-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={stateTone(n.state)}>{STATE_LABEL[n.state]}</Badge>
+                    {n.maybeAsleep && <Badge tone="warn" title="No heartbeat from a laptop: most likely asleep. Its containers were left in place.">may be asleep</Badge>}
+                    {n.isLaptop && !n.maybeAsleep && <Badge tone="off" title="Treated as a laptop: stateful services prefer other nodes.">laptop</Badge>}
+                  </div>
+                </td>
                 <td className="px-4 py-3"><MiniBar used={n.cpuUsed} cap={n.cpuCap} unit="cores" /></td>
                 <td className="px-4 py-3"><MiniBar used={n.memUsed} cap={n.memCap} unit="GiB" /></td>
                 <td className="px-4 py-3">

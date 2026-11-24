@@ -8,6 +8,11 @@ export interface ServiceInfo {
   // folder do not count: they are rewritten on every start.
   stateful: boolean
   dependsOn: string[]
+  // Chatty group: services that talk to each other constantly, so they
+  // should share a machine. `x-haco-group: <name>` in the file, else the
+  // Kafka family by image. Mirrors the control plane's assignGroups; a group
+  // of one is no group. Unset for a service in none.
+  group?: string
 }
 
 export interface ComposeSummary {
@@ -40,6 +45,17 @@ function needsGpu(svc: Obj): boolean {
   const resources = isObj(deploy.resources) ? deploy.resources : {}
   const reservations = isObj(resources.reservations) ? resources.reservations : {}
   return asList(reservations.devices).some((d) => isObj(d) && asList(d.capabilities).includes('gpu'))
+}
+
+// Image-name fragments of services that exchange messages constantly
+// (compose.kafkaFamily on the control plane).
+const KAFKA_FAMILY = ['kafka', 'zookeeper', 'schema-registry', 'ksql']
+
+function declaredGroup(svc: Obj): string {
+  const explicit = svc['x-haco-group']
+  if (typeof explicit === 'string' && explicit.trim() !== '') return explicit.trim()
+  const image = typeof svc.image === 'string' ? svc.image.toLowerCase() : ''
+  return KAFKA_FAMILY.some((frag) => image.includes(frag)) ? 'kafka' : ''
 }
 
 function dependencyNames(svc: Obj): string[] {
@@ -87,8 +103,11 @@ export function summarizeCompose(text: string): ComposeResult {
     ports: 0,
     dependencies: 0,
   }
+  const grouped = new Map<string, string[]>()
   for (const [name, raw] of Object.entries(doc.services)) {
     const svc = isObj(raw) ? raw : {}
+    const group = declaredGroup(svc)
+    if (group) grouped.set(group, [...(grouped.get(group) ?? []), name])
     const volumes = asList(svc.volumes)
     const info: ServiceInfo = {
       name,
@@ -104,6 +123,11 @@ export function summarizeCompose(text: string): ComposeResult {
     summary.volumes += volumes.length
     summary.ports += asList(svc.ports).length
     summary.dependencies += info.dependsOn.length
+  }
+  for (const info of summary.details) {
+    for (const [group, members] of grouped) {
+      if (members.length >= 2 && members.includes(info.name)) info.group = group
+    }
   }
   return { ok: true, summary }
 }

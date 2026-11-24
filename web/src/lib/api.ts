@@ -12,6 +12,7 @@ export interface ApiGPU {
 export interface ApiNode {
   ID: string // the machine's permanent identity; never changes
   DisplayName?: string // operator's name for it, "" when unset
+  Reliability?: string // operator's word: "always-on", "laptop", or "" to decide from the machine
   Address: string
   Architecture: string
   Labels: Record<string, string> | null
@@ -26,6 +27,8 @@ export interface ApiNode {
   Thermal: { Known: boolean; TemperatureC: number; Throttling: boolean }
   CachedImages: string[] | null
 }
+
+export type Reliability = 'auto' | 'always-on' | 'laptop'
 
 export interface ApiWorkload {
   Project: string
@@ -101,6 +104,9 @@ export interface ComposeRequest {
   only_service: string
   // null means no override; a list pins those services to the control-plane host.
   pin_host: string[] | null
+  // Chatty-group members to leave off the host: without it the control
+  // plane pins every group member to the host when pin_host is null.
+  unpin?: string[]
   // node id -> services pinned to that node.
   pin_nodes: Record<string, string[]>
   fresh: boolean
@@ -275,6 +281,11 @@ export const api = {
   // Only the display name changes; the node ID is permanent.
   setNodeName: async (id: string, name: string): Promise<void> => {
     const res = await postJson(`/v1/admin/nodes/${encodeURIComponent(id)}/name`, { name })
+    if (!res.ok) throw await errorFrom(res)
+  },
+  // "auto" clears the operator's word, so the machine's own report (a battery) decides.
+  setNodeReliability: async (id: string, reliability: Reliability): Promise<void> => {
+    const res = await postJson(`/v1/admin/nodes/${encodeURIComponent(id)}/reliability`, { reliability })
     if (!res.ok) throw await errorFrom(res)
   },
   // The node's agent deletes them on its next control poll; results arrive as events.

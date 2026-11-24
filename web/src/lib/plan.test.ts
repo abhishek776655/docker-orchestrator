@@ -72,6 +72,13 @@ describe('buildRequest', () => {
     expect(buildRequest('y', config, false).only_service).toBe('')
   })
 
+  it('sends unchecked chatty-group members as unpin, and nothing for a file without groups', () => {
+    const file = 'services:\n  zk:\n    image: zookeeper\n  kf:\n    image: confluentinc/cp-kafka\n  web:\n    image: nginx\n'
+    expect(buildRequest(file, { ...config, hostServices: ['zk'] }, false).unpin).toEqual(['kf'])
+    expect(buildRequest(file, { ...config, hostServices: [] }, false)).toMatchObject({ pin_host: null, unpin: ['zk', 'kf'] })
+    expect(buildRequest('services:\n  web:\n    image: nginx\n', config, false)).not.toHaveProperty('unpin')
+  })
+
   it('sends forced services only for placements that exist', () => {
     const c = { ...config, placements: { api: 'gpu-box' }, forced: ['api', 'web'] }
     expect(buildRequest('y', c, true).force).toEqual(['api'])

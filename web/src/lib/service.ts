@@ -1,4 +1,5 @@
 import type { ApiEvent, ApiInstance, ApiWorkload } from './api'
+import { forwardablePorts } from './shell'
 
 const GIB = 1024 ** 3
 
@@ -15,6 +16,8 @@ export interface ServiceDetail {
   cpuCores: number
   memGiB: number
   ports: { container: number; host: number }[]
+  /** Container ports `haco port-forward` can reach: published ones and any the image exposes. */
+  forwardPorts: number[]
   /** How sibling services reach it: "name:port", or "" when it publishes none. */
   internalName: string
   instances: ApiInstance[]
@@ -107,6 +110,7 @@ export function deriveService(
     cpuCores: w.Resources.CPUMillis / 1000,
     memGiB: w.Resources.MemoryBytes / GIB,
     ports,
+    forwardPorts: forwardablePorts(ports, w.ContainerPorts),
     internalName: firstPort ? `${service}:${firstPort}` : '',
     instances: instances.filter((i) => i.Service === service),
     dependsOn: (w.DependsOn ?? []).map((name) => ({ name, healthy: healthyDeps.has(name) })),

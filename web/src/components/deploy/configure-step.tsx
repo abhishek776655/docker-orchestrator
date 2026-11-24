@@ -8,7 +8,7 @@ import { FolderOpen } from 'lucide-react'
 import type { ComposeFile } from '@/components/deploy/upload-step'
 import { api } from '@/lib/api'
 import { LABEL_ROLE } from '@/lib/cluster'
-import { dependencyClosure, neededBy, nextRoots, scopeRoots, servicesInScope, validateConfig, type DeployConfig } from '@/lib/deploy-config'
+import { dependencyClosure, groupWarnings, neededBy, nextRoots, scopeRoots, servicesInScope, validateConfig, type DeployConfig } from '@/lib/deploy-config'
 import { cn } from '@/lib/utils'
 
 interface Props {
@@ -108,9 +108,11 @@ export function ConfigureStep({ compose, config, onChange, onBack, onNext }: Pro
     return {
       name: d.name,
       disabled: blocked,
-      note: blocked ? 'needs a GPU, the host has none' : d.stateful ? 'has a named volume' : undefined,
+      note: [blocked ? 'needs a GPU, the host has none' : d.stateful ? 'has a named volume' : '', d.group ? `${d.group} group` : ''].filter(Boolean).join(' · ') || undefined,
     }
   })
+  const warnings = groupWarnings(summary, config.hostServices, inScope)
+  const groups = [...new Set(summary.details.flatMap((d) => (d.group ? [d.group] : [])))]
   const eligible = summary.details.filter((d) => !(d.gpu && !hostHasGpu))
   const preset = (names: string[]) => onChange({ hostServices: names })
   const keptStateful = summary.details.filter((d) => d.stateful && config.hostServices.includes(d.name)).length
@@ -201,6 +203,18 @@ export function ConfigureStep({ compose, config, onChange, onBack, onNext }: Pro
             <span className="ml-auto text-[13px] text-muted-foreground">{config.hostServices.length} selected</span>
           </div>
           <ServiceList label="services to keep on the host" items={hostItems} selected={config.hostServices} mode="multi" onChange={(hostServices) => onChange({ hostServices })} />
+          {groups.length > 0 && (
+            <p className="m-0 text-[13px] text-muted-foreground">
+              {groups.length === 1 ? `The ${groups[0]} group talks` : `The ${groups.join(', ')} groups talk`} constantly between services, so they start checked: apart, every message crosses the network.
+              Uncheck one to let the scheduler place it.
+            </p>
+          )}
+          {warnings.map((w) => (
+            <p key={w.group} role="status" className="m-0 rounded-md border border-warn/30 bg-warn-soft p-3 text-[13px] text-warn-fg">
+              <span className="font-medium">{w.group} group is split. </span>
+              {w.message}
+            </p>
+          ))}
           {keptStateful > 0 && (
             <p role="status" className="m-0 rounded-md border border-warn/30 bg-warn-soft p-3 text-[13px] text-warn-fg">
               {keptStateful} selected {keptStateful === 1 ? 'service keeps' : 'services keep'} data in a volume. On the host{' '}

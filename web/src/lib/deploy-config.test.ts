@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { summarizeCompose } from './compose-summary'
-import { defaultConfig, dependencyClosure, neededBy, nextRoots, sanitizeProject, scopeRoots, servicesInScope, validateConfig, type DeployConfig } from './deploy-config'
+import { defaultConfig, dependencyClosure, groupWarnings, neededBy, nextRoots, sanitizeProject, scopeRoots, servicesInScope, unpinned, validateConfig, type DeployConfig } from './deploy-config'
 
 const FILE = `
 name: Store Front
@@ -126,5 +126,70 @@ describe('several picked services', () => {
     const legacy = { ...defaultConfig(s), scope: 'one', onlyService: 'api' } as unknown as DeployConfig
     delete (legacy as Partial<DeployConfig>).onlyServices
     expect(scopeRoots(s, legacy)).toEqual(['api'])
+  })
+})
+
+const KAFKA_STACK = `
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+  broker:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on: [zookeeper]
+  connect:
+    image: confluentinc/cp-kafka-connect:7.5.0
+    depends_on: [broker]
+  api:
+    image: shop/api
+  worker:
+    image: shop/worker
+    x-haco-group: jobs
+  lonely:
+    image: shop/other
+    x-haco-group: solo
+`
+
+function kafka() {
+  const r = summarizeCompose(KAFKA_STACK)
+  if (!r.ok) throw new Error(r.error)
+  return r.summary
+}
+
+describe('chatty groups', () => {
+  it('detects the Kafka family by image and x-haco-group, ignoring a group of one', () => {
+    const groups = Object.fromEntries(kafka().details.map((d) => [d.name, d.group]))
+    expect(groups).toEqual({ zookeeper: 'kafka', broker: 'kafka', connect: 'kafka', api: undefined, worker: undefined, lonely: undefined })
+  })
+
+  it('starts with group members kept on the host, matching the control plane default', () => {
+    expect(defaultConfig(kafka()).hostServices).toEqual(['zookeeper', 'broker', 'connect'])
+  })
+
+  it('does not pre-check a group member that needs a GPU', () => {
+    const s = kafka()
+    s.details.find((d) => d.name === 'connect')!.gpu = true
+    expect(defaultConfig(s).hostServices).toEqual(['zookeeper', 'broker'])
+  })
+
+  it('warns when the host pin splits a group, naming both sides', () => {
+    const w = groupWarnings(kafka(), ['zookeeper', 'broker'])
+    expect(w).toHaveLength(1)
+    expect(w[0]).toMatchObject({ group: 'kafka', apart: ['connect'], together: ['zookeeper', 'broker'] })
+    expect(w[0].message).toBe('connect talks constantly to zookeeper and broker. On another node every message crosses the network and the stack may get slower.')
+  })
+
+  it('does not warn when the whole group is kept together or wholly left to the scheduler', () => {
+    expect(groupWarnings(kafka(), ['zookeeper', 'broker', 'connect'])).toEqual([])
+    expect(groupWarnings(kafka(), [])).toEqual([])
+  })
+
+  it('ignores group members outside the services being deployed', () => {
+    expect(groupWarnings(kafka(), ['zookeeper', 'broker'], ['zookeeper', 'broker', 'api'])).toEqual([])
+  })
+
+  it('lists unchecked group members as unpin so the default cannot put them back', () => {
+    expect(unpinned(kafka(), ['zookeeper'])).toEqual(['broker', 'connect'])
+    expect(unpinned(kafka(), [])).toEqual(['zookeeper', 'broker', 'connect'])
+    expect(unpinned(kafka(), ['zookeeper', 'broker', 'connect'])).toEqual([])
   })
 })

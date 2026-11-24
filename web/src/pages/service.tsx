@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { ForwardDialog } from '@/components/service/forward-dialog'
 import { MoveDialog } from '@/components/service/move-dialog'
 import { dependentsOf } from '@/lib/remove-service'
 import { loadComposeSource } from '@/lib/compose-source'
@@ -17,6 +18,9 @@ import { loadDeploy } from '@/lib/saved-deploys'
 import { summarizeCompose } from '@/lib/compose-summary'
 import { deriveService, lifecycle, type LifecycleStep } from '@/lib/service'
 import { cn } from '@/lib/utils'
+
+// The terminal library is large and only needed once someone opens a shell.
+const ShellDialog = lazy(() => import('@/components/service/shell-dialog').then((m) => ({ default: m.ShellDialog })))
 
 const MARK: Record<LifecycleStep['state'], { mark: string; cls: string }> = {
   done: { mark: '✓', cls: 'bg-ok-soft text-ok-fg' },
@@ -82,6 +86,8 @@ export function ServicePage() {
   const [volumeAck, setVolumeAck] = useState(false)
   const [volumeSent, setVolumeSent] = useState<string | null>(null)
   const [moving, setMoving] = useState(false)
+  const [shell, setShell] = useState(false)
+  const [forwarding, setForwarding] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   const workloadsQ = useQuery({ queryKey: ['workloads'], queryFn: api.workloads, refetchInterval: 3000 })
@@ -210,6 +216,8 @@ export function ServicePage() {
   const row = compare.data
   const projectWorkloads = (workloadsQ.data ?? []).filter((w) => w.Project === name)
   const thisWorkload = projectWorkloads.find((w) => w.Service === service && w.Revision === detail.revision)
+  // The control plane only opens sessions into a running or ready container.
+  const canReach = !!detail.node && (detail.status === 'running' || detail.status === 'ready')
   const canMove = !!detail.node && detail.desired === 'running' && detail.status !== 'stopped'
   return (
     <main className="mx-auto flex max-w-[1280px] flex-col gap-6 p-6">
@@ -241,6 +249,8 @@ export function ServicePage() {
               <>
                 <Button variant="outline" onClick={() => { runAction.reset(); setConfirm('restart') }}>Restart</Button>
                 <Button variant="outline" disabled={!canMove} title={canMove ? 'Run it on another node' : 'It must be running to move'} onClick={() => setMoving(true)}>Move to node…</Button>
+                <Button variant="outline" disabled={!canReach} title={canReach ? 'A terminal inside the container' : 'It must be running to open a shell'} onClick={() => setShell(true)}>Open shell</Button>
+                <Button variant="outline" disabled={!canReach} title={canReach ? 'Reach a port of it from your machine' : 'It must be running to forward a port'} onClick={() => setForwarding(true)}>Forward port…</Button>
               </>
             )}
             <Button variant="outline" disabled={stopped} onClick={() => { stop.reset(); setConfirm('stop') }}>Stop</Button>
@@ -267,6 +277,12 @@ export function ServicePage() {
         onOpenChange={setMoving}
         onMoved={(message) => { setMoving(false); setNotice(message) }}
       />
+      {shell && (
+        <Suspense fallback={null}>
+          <ShellDialog project={name} service={service} revision={detail.revision} node={detail.node} open={shell} onOpenChange={setShell} />
+        </Suspense>
+      )}
+      <ForwardDialog project={name} service={service} ports={detail.forwardPorts} open={forwarding} onOpenChange={setForwarding} />
       {notice && (
         <p role="status" className="m-0 flex items-center justify-between gap-3 rounded-lg border border-ok/30 bg-ok-soft px-3.5 py-2.5 text-[13px] text-ok-fg">
           {notice}

@@ -1,7 +1,7 @@
 import { parseDocument } from 'yaml'
 import type { ApiWorkload, ComposeRequest, Decision, PlanResponse } from './api'
 import { summarizeCompose } from './compose-summary'
-import { dependencyClosure, pickedServices, scopeRoots, type DeployConfig } from './deploy-config'
+import { dependencyClosure, pickedServices, scopeRoots, unpinned, type DeployConfig } from './deploy-config'
 
 /**
  * The file narrowed to the chosen service and what it depends on. The control
@@ -44,6 +44,8 @@ export function buildRequest(yaml: string, config: DeployConfig, withPlacements:
   if (withPlacements) {
     for (const [service, node] of Object.entries(config.placements)) (pinNodes[node] ??= []).push(service)
   }
+  const parsed = summarizeCompose(yaml)
+  const unpin = parsed.ok ? unpinned(parsed.summary, config.hostServices) : []
   return {
     project: config.project,
     working_dir: config.workingDir.trim(),
@@ -51,6 +53,7 @@ export function buildRequest(yaml: string, config: DeployConfig, withPlacements:
     no_cache: config.noCache,
     only_service: config.scope === 'one' ? pickedServices(config).join(',') : '',
     pin_host: config.hostServices.length > 0 ? config.hostServices : null,
+    ...(unpin.length > 0 ? { unpin } : {}),
     pin_nodes: pinNodes,
     fresh: config.fresh,
     force: withPlacements ? (config.forced ?? []).filter((s) => s in config.placements) : [],

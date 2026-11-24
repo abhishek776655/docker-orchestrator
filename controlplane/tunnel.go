@@ -10,6 +10,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -193,14 +194,9 @@ func (svc *Service) OpenTunnel(ctx context.Context, spec tunnel.Spec) (*tunnelSe
 // ErrNotRunning is returned when a session targets a workload that is not up.
 var ErrNotRunning = errors.New("workload is not running")
 
-// handleTunnelOpen: POST /v1/admin/tunnel?kind=exec|forward&project=&service=
-// [&revision=][&cmd=..&cmd=..][&tty=1&cols=&rows=][&port=] with an Upgrade.
-func (svc *Service) handleTunnelOpen(w http.ResponseWriter, r *http.Request) {
-	if !wantsTunnelUpgrade(r) {
-		writeError(w, http.StatusUpgradeRequired, fmt.Errorf("send Connection: Upgrade and Upgrade: %s", tunnel.Upgrade))
-		return
-	}
-	q := r.URL.Query()
+// tunnelSpecFromQuery reads and checks the session parameters shared by the
+// CLI endpoint and the browser's WebSocket one.
+func tunnelSpecFromQuery(q url.Values) (tunnel.Spec, error) {
 	revision := q.Get("revision")
 	if revision == "" {
 		revision = "latest"
@@ -221,15 +217,27 @@ func (svc *Service) handleTunnelOpen(w http.ResponseWriter, r *http.Request) {
 		}
 	case tunnel.KindForward:
 		if spec.Port < 1 || spec.Port > 65535 {
-			writeError(w, http.StatusBadRequest, errors.New("port must be 1-65535"))
-			return
+			return spec, errors.New("port must be 1-65535")
 		}
 	default:
-		writeError(w, http.StatusBadRequest, fmt.Errorf("unknown session kind %q", spec.Kind))
-		return
+		return spec, fmt.Errorf("unknown session kind %q", spec.Kind)
 	}
 	if q.Get("project") == "" || q.Get("service") == "" {
-		writeError(w, http.StatusBadRequest, errors.New("project and service are required"))
+		return spec, errors.New("project and service are required")
+	}
+	return spec, nil
+}
+
+// handleTunnelOpen: POST /v1/admin/tunnel?kind=exec|forward&project=&service=
+// [&revision=][&cmd=..&cmd=..][&tty=1&cols=&rows=][&port=] with an Upgrade.
+func (svc *Service) handleTunnelOpen(w http.ResponseWriter, r *http.Request) {
+	if !wantsTunnelUpgrade(r) {
+		writeError(w, http.StatusUpgradeRequired, fmt.Errorf("send Connection: Upgrade and Upgrade: %s", tunnel.Upgrade))
+		return
+	}
+	spec, err := tunnelSpecFromQuery(r.URL.Query())
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err)
 		return
 	}
 
