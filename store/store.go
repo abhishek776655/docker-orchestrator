@@ -146,6 +146,9 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN reliability text NOT NULL DEFAULT ''`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN cpu_limit_millis integer NOT NULL DEFAULT 0`)
 	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN memory_limit_bytes integer NOT NULL DEFAULT 0`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN ssh_target text NOT NULL DEFAULT ''`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN ssh_key text NOT NULL DEFAULT ''`)
+	_, _ = db.ExecContext(ctx, `ALTER TABLE nodes ADD COLUMN agent_path text NOT NULL DEFAULT ''`)
 	return &Store{db: db}, nil
 }
 
@@ -707,6 +710,31 @@ func (s *Store) SetNodeLimits(ctx context.Context, id string, limits model.Resou
 	return s.updateNode(ctx, id, `UPDATE nodes SET cpu_limit_millis = ?, memory_limit_bytes = ? WHERE id = ?`, limits.CPUMillis, limits.MemoryBytes, id)
 }
 
+// SetNodeSSH records how to reach a node over SSH to start its agent
+// (haco connect); an empty target clears it.
+func (s *Store) SetNodeSSH(ctx context.Context, id, target, key, agentPath string) error {
+	return s.updateNode(ctx, id, `UPDATE nodes SET ssh_target = ?, ssh_key = ?, agent_path = ? WHERE id = ?`, target, key, agentPath, id)
+}
+
+// ActiveCredentialNodes is the set of node IDs whose agent credential is
+// still valid (not revoked).
+func (s *Store) ActiveCredentialNodes(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT node_id FROM agent_credentials WHERE revoked_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) updateNode(ctx context.Context, id, query string, args ...any) error {
 	res, err := s.db.ExecContext(ctx, query, args...)
 	if err != nil {
@@ -767,7 +795,7 @@ func (s *Store) RecordNodeEvent(ctx context.Context, nodeID, typ, message string
 
 // ListNodes returns every known node.
 func (s *Store) ListNodes(ctx context.Context) ([]model.Node, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, address, architecture, labels, capabilities, cpu_millis, memory_bytes, availability, disabled_by_admin, heartbeat_at, gpus, thermal, cached_images, display_name, reliability, cpu_limit_millis, memory_limit_bytes FROM nodes`)
+	rows, err := s.db.QueryContext(ctx, `SELECT id, address, architecture, labels, capabilities, cpu_millis, memory_bytes, availability, disabled_by_admin, heartbeat_at, gpus, thermal, cached_images, display_name, reliability, cpu_limit_millis, memory_limit_bytes, ssh_target, ssh_key, agent_path FROM nodes`)
 	if err != nil {
 		return nil, err
 	}
@@ -778,7 +806,7 @@ func (s *Store) ListNodes(ctx context.Context) ([]model.Node, error) {
 		var n model.Node
 		var labels, caps, gpus, thermal, cachedImages []byte
 		var availability, heartbeatAt string
-		if err := rows.Scan(&n.ID, &n.Address, &n.Architecture, &labels, &caps, &n.Detected.CPUMillis, &n.Detected.MemoryBytes, &availability, &n.DisabledByAdmin, &heartbeatAt, &gpus, &thermal, &cachedImages, &n.DisplayName, &n.Reliability, &n.Limits.CPUMillis, &n.Limits.MemoryBytes); err != nil {
+		if err := rows.Scan(&n.ID, &n.Address, &n.Architecture, &labels, &caps, &n.Detected.CPUMillis, &n.Detected.MemoryBytes, &availability, &n.DisabledByAdmin, &heartbeatAt, &gpus, &thermal, &cachedImages, &n.DisplayName, &n.Reliability, &n.Limits.CPUMillis, &n.Limits.MemoryBytes, &n.SSHTarget, &n.SSHKey, &n.AgentPath); err != nil {
 			return nil, err
 		}
 		n.Allocatable = capResources(n.Detected, n.Limits)

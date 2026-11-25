@@ -139,7 +139,7 @@ func (a *Agent) Run(ctx context.Context) error {
 		return fmt.Errorf("agent must be joined with a credential-pinned HTTPS connection")
 	}
 	if err := a.register(ctx); err != nil {
-		return fmt.Errorf("register: %w", err)
+		return &RegisterError{Err: err}
 	}
 	log.Printf("agent %s registered with control plane at %s", a.cfg.NodeID, a.cfg.ControlPlaneURL)
 
@@ -155,6 +155,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	defer stopWork()
 	shutdown := make(chan struct{})
 	rename := make(chan string, 1)
+	moved := make(chan string, 1)
 
 	// Memory sampling reads one stats snapshot per container, so it runs on
 	// its own slower loop rather than delaying heartbeats.
@@ -178,6 +179,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	go func() {
 		defer a.awake.Set(false)
 		var gap sleepGap
+		var lost relocateTracker
 		for {
 			select {
 			case <-ctx.Done():
@@ -186,8 +188,12 @@ func (a *Agent) Run(ctx context.Context) error {
 				gap.tick(time.Now())
 				if err := a.heartbeat(ctx, gap.pending()); err != nil {
 					log.Printf("heartbeat failed: %v", err)
+					if a.canRelocate() && lost.failed(err, time.Now()) {
+						go a.lookForControlPlane(ctx, moved)
+					}
 				} else {
 					gap.reported()
+					lost.ok()
 				}
 				a.updateKeepAwake(ctx)
 			}
@@ -249,6 +255,12 @@ func (a *Agent) Run(ctx context.Context) error {
 		case newID := <-rename:
 			a.inflight.Wait()
 			return a.renameNode(ctx, newID)
+		case endpoint := <-moved:
+			// The new address is already saved in the credential file; the
+			// caller reloads it and starts over there.
+			stopWork()
+			a.inflight.Wait()
+			return &RestartError{NodeID: a.cfg.NodeID, CredentialPath: a.cfg.CredentialPath, Reason: "the control plane is now at " + endpoint}
 		case <-poll.C:
 			if workCtx.Err() != nil {
 				continue
@@ -1040,7 +1052,7 @@ func (a *Agent) do(req *http.Request, out any) error {
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode >= 300 {
-		return fmt.Errorf("%s %s: status %d", req.Method, req.URL.Path, resp.StatusCode)
+		return &httpStatusError{method: req.Method, path: req.URL.Path, code: resp.StatusCode}
 	}
 	if out != nil {
 		return json.NewDecoder(resp.Body).Decode(out)

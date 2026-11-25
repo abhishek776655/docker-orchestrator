@@ -178,6 +178,22 @@ A binary built from source reports its version as `dev`.
   haco agent run
   ```
 
+  Or bring every node back from the control-plane machine after a reboot or
+  sleep. Each node's agent is started over SSH with the credential it already
+  holds (nodes added with `haco node add` have their SSH target recorded; set
+  one for a token-joined node with `haco node ssh <id> user@host`):
+
+  ```bash
+  haco connect                  # or: haco start --web --connect
+  ```
+
+  If the control-plane machine's IP changes (DHCP, another network), agents
+  find it again on their own: it announces itself over mDNS, and an agent
+  that can't reach the saved address looks for the control plane with the
+  same TLS certificate, falling back to a scan of its own subnet. It never
+  switches to a different control plane. mDNS does not cross VLANs, guest
+  Wi-Fi isolation or most VPNs.
+
 - Send a local image to nodes that can't pull it (a private image, a local
   build, no registry):
 
@@ -298,6 +314,8 @@ steps aside.
 | `HACO_ADOPT_DOCKER_VOLUMES` | on | Set to `0` to stop seeding a named volume from the Docker volume `docker compose up` would have created |
 | `HACO_NODE_ID` | saved in `~/.haco/node-id` | Override this machine's node ID |
 | `HACO_REGISTRY_ADDR` | unset | Use a build registry (`auto` starts a local one) |
+| `HACO_MDNS` | on | Set to `0` to stop the control plane announcing itself over mDNS (`_haco._tcp`) |
+| `HACO_NO_RELOCATE` | unset | Set on a node to stop its agent looking for a control plane that moved to another address |
 
 ## Developing
 

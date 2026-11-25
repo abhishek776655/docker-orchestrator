@@ -207,19 +207,39 @@ Resolves a logical service name to its current endpoints: node, address, port an
 		{
 			name: "start", group: groupCluster,
 			summary: "start the control plane in the background",
-			detail: `Usage: haco start [--web] [--registry] [--service] [--foreground] [--logs | --tui]
+			detail: `Usage: haco start [--web] [--connect] [--registry] [--service] [--foreground] [--logs | --tui]
 
 Starts the control plane in the background. Each node builds its own images.
 
   --web                   also serve the web console and print its URL
+  --connect               then start every known node's agent over SSH (haco help connect):
+                          after a reboot, 'haco start --web --connect' brings the cluster back
   --registry              run the local build registry instead of building on each node
   --service               install it as a login service that restarts if it dies (haco help service)
   -f, --foreground        run attached to this terminal
   --logs                  tail the control plane's log right after starting
   --tui                   open the terminal dashboard once ready
 
---logs, --tui and --foreground cannot be combined.`,
+--logs, --tui and --foreground cannot be combined, nor with --connect.`,
 			run: start,
+		},
+		{
+			name: "connect", group: groupCluster,
+			summary: "start the agents of known nodes again over SSH (after a reboot or sleep)",
+			detail: `Usage: haco connect [node...]
+
+Starts the agent on every node the control plane knows (or just the named ones, by ID or name)
+that is not already heartbeating, over SSH, with the credential that node already holds. It
+never joins anything or issues a token. Nodes are tried at once; one that is off shows as
+unreachable without holding up the rest. One line per node:
+
+  connected | already running | unreachable over SSH | not joined | no SSH target |
+  agent failed to start | credential revoked
+
+Needs an SSH target per node: 'haco node add' records it; for a node joined with a token, set
+it with 'haco node ssh <id> user@host'. SSH runs without prompts (keys or ssh-agent, never a
+password), from the control plane's machine.`,
+			run: connectCmd,
 		},
 		{
 			name: "image", group: groupNodes,
@@ -316,7 +336,11 @@ the control plane. 'haco start' and 'haco agent run' bring the same services bac
                           (--clear removes the cap)
   revoke <id>             revoke the node's credential; it stays listed but can't come back
   rm <id> [--force]       delete the node and its credential; refused while it still has
-                          running services unless --force`,
+                          running services unless --force
+  ssh <id> <user@host[:port]> [--ssh-key FILE] [--agent PATH]
+                          how 'haco connect' reaches the node to start its agent ('node add'
+                          records it); --agent is the agent binary there if not in the usual
+                          places; 'ssh <id> --clear' forgets it`,
 			run: node,
 		},
 

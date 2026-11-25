@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ConnectResults } from '@/components/connect-results'
+import { Button } from '@/components/ui/button'
 import { OsMonitor } from '@/components/os-monitor'
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
@@ -38,15 +40,37 @@ export function NodesPage() {
     [nodesQ.data, workloadsQ.data],
   )
   const schedulable = nodes.filter((n) => n.state === 'available' || n.state === 'throttling').length
+  const silent = nodes.filter((n) => n.state === 'offline' && !n.isHost).length
+  const queryClient = useQueryClient()
+  const connect = useMutation({ mutationFn: () => api.connectNodes(), onSuccess: () => queryClient.invalidateQueries({ queryKey: ['nodes'] }) })
+  const names = Object.fromEntries(nodes.map((n) => [n.id, n.name]))
 
   return (
     <main className="mx-auto flex max-w-[1180px] flex-col gap-6 p-6">
-      <div>
-        <h1 className="m-0 text-2xl font-semibold tracking-tight">Nodes</h1>
-        <p className="m-0 mt-1 text-muted-foreground">
-          {nodes.length} joined · {schedulable} taking new workloads
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="m-0 text-2xl font-semibold tracking-tight">Nodes</h1>
+          <p className="m-0 mt-1 text-muted-foreground">
+            {nodes.length} joined · {schedulable} taking new workloads{silent > 0 && ` · ${silent} without a heartbeat`}
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant={silent > 0 ? 'default' : 'outline'}
+          disabled={connect.isPending}
+          title="Start the agent of every node that is not heartbeating, over SSH (haco connect)"
+          onClick={() => connect.mutate()}
+        >
+          {connect.isPending ? 'Connecting…' : 'Connect all'}
+        </Button>
       </div>
+      {(connect.isPending || connect.data || connect.error) && (
+        <Card className="p-4">
+          {connect.isPending && <p role="status" className="m-0 text-[13px] text-muted-foreground">Starting agents over SSH and waiting for each to report in. A node that is off takes a few seconds to show as unreachable.</p>}
+          {connect.error && <p role="alert" className="m-0 text-[13px] text-bad-fg">{connect.error.message}</p>}
+          {connect.data && <ConnectResults results={connect.data} names={names} />}
+        </Card>
+      )}
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[1000px] border-collapse">
           <thead>

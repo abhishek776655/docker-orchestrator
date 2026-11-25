@@ -13,6 +13,9 @@ export interface ApiNode {
   ID: string // the machine's permanent identity; never changes
   DisplayName?: string // operator's name for it, "" when unset
   Reliability?: string // operator's word: "always-on", "laptop", or "" to decide from the machine
+  SSHTarget?: string // how haco connect reaches it: user@host[:port]; "" = not set
+  SSHKey?: string // identity file for that ssh, "" = ssh defaults
+  AgentPath?: string // agent binary there, "" = the usual places
   Address: string
   Architecture: string
   Labels: Record<string, string> | null
@@ -29,6 +32,13 @@ export interface ApiNode {
 }
 
 export type Reliability = 'auto' | 'always-on' | 'laptop'
+
+// controlplane.ConnectResult: what haco connect did for one node.
+export interface ConnectResult {
+  node: string
+  outcome: string
+  detail?: string
+}
 
 export interface ApiWorkload {
   Project: string
@@ -281,6 +291,18 @@ export const api = {
   // Only the display name changes; the node ID is permanent.
   setNodeName: async (id: string, name: string): Promise<void> => {
     const res = await postJson(`/v1/admin/nodes/${encodeURIComponent(id)}/name`, { name })
+    if (!res.ok) throw await errorFrom(res)
+  },
+  // Starts the agents of these nodes (every known node when empty) over SSH
+  // and waits for each to heartbeat; takes up to about a minute.
+  connectNodes: async (nodes: string[] = []): Promise<ConnectResult[]> => {
+    const res = await postJson('/v1/admin/nodes/connect', { nodes })
+    if (!res.ok) throw await errorFrom(res)
+    return ((await res.json()) as { results: ConnectResult[] | null }).results ?? []
+  },
+  // An empty target clears it (and the key and agent path with it).
+  setNodeSSH: async (id: string, body: { target: string; key: string; agent_path: string }): Promise<void> => {
+    const res = await postJson(`/v1/admin/nodes/${encodeURIComponent(id)}/ssh`, body)
     if (!res.ok) throw await errorFrom(res)
   },
   // "auto" clears the operator's word, so the machine's own report (a battery) decides.

@@ -54,6 +54,8 @@ type Service struct {
 	buildSSH map[string]map[string][]byte
 
 	liveLogs liveLogRelay
+	// connect: see connect.go (haco connect).
+	connect  connectState
 	shutdown shutdownState
 	renames  renameState
 	usage    usageState

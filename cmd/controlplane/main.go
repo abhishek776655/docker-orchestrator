@@ -16,6 +16,7 @@ import (
 
 	"github.com/abhishek/hardware-aware-container-orchestrator/agent"
 	"github.com/abhishek/hardware-aware-container-orchestrator/agentjoin"
+	"github.com/abhishek/hardware-aware-container-orchestrator/beacon"
 	"github.com/abhishek/hardware-aware-container-orchestrator/build"
 	"github.com/abhishek/hardware-aware-container-orchestrator/buildinfo"
 	"github.com/abhishek/hardware-aware-container-orchestrator/controlplane"
@@ -148,6 +149,24 @@ func main() {
 		log.Fatalf("encode agent join token: %v", err)
 	}
 	log.Printf("agent API listening on https://%s (certificate pin %s)", net.JoinHostPort(advertiseHost, fmt.Sprint(port)), fingerprint)
+	if envOr("HACO_MDNS", "1") != "0" {
+		// Agents whose saved address went stale (this machine's IP changed)
+		// find it again by asking for this certificate's fingerprint.
+		go func() {
+			hostID := agent.HostNodeID()
+			current := func() beacon.Record {
+				addrs := []string{advertiseHost}
+				if ip, err := netutil.DetectLocalIP(); err == nil && ip != advertiseHost {
+					addrs = append(addrs, ip)
+				}
+				return beacon.Record{HostID: hostID, Fingerprint: fingerprint, Addrs: addrs, Port: port}
+			}
+			log.Printf("announcing this control plane over mDNS as %s (%s)", hostID, beacon.ServiceName)
+			if err := beacon.Announce(ctx, current); err != nil {
+				log.Printf("mDNS announcement off: %v; agents keep using their saved address and fall back to a subnet scan", err)
+			}
+		}()
+	}
 	fmt.Printf("One-time agent join command (expires in 10 minutes): haco agent join '%s'\n", encoded)
 
 	if envOr("HACO_AUTO_JOIN_HOST", "true") != "false" {

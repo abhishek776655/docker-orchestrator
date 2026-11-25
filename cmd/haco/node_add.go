@@ -85,7 +85,8 @@ func nodeAdd(baseURL string, args []string) error {
 		if err == nil {
 			for id := range ids {
 				if !before[id] {
-					fmt.Printf("node %s joined; see it with 'haco nodes'\n", id)
+					recordSSHTarget(baseURL, id, target, port, key)
+					fmt.Printf("node %s joined; see it with 'haco nodes'. After a reboot, 'haco connect' starts it again.\n", id)
 					return nil
 				}
 			}

@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"syscall"
+	"time"
 
 	"github.com/abhishek/hardware-aware-container-orchestrator/agent"
 	"github.com/abhishek/hardware-aware-container-orchestrator/agentjoin"
@@ -64,6 +65,7 @@ func run(cfg agent.Config) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
+	wait := 5 * time.Second
 	for {
 		home, _ := os.UserHomeDir()
 		dataDir := envOr("HACO_DATA_DIR", filepath.Join(home, ".haco", "volumes", cfg.NodeID))
@@ -73,10 +75,33 @@ func run(cfg agent.Config) {
 		}
 		log.Printf("node-local persistent volumes rooted at %s", dataDir)
 
+		// The control plane's address may have changed since this node
+		// joined (DHCP, another network): find it by its certificate.
+		if os.Getenv("HACO_NO_RELOCATE") == "" && !agent.Reachable(ctx, cfg.ControlPlaneURL, cfg.TLSFingerprint) {
+			log.Printf("control plane not answering at %s; looking for it on the network", cfg.ControlPlaneURL)
+			if u := agent.Relocate(ctx, cfg); u != "" {
+				cfg.ControlPlaneURL = u
+			}
+		}
+
 		err = agent.New(cfg, docker).Run(ctx)
 		if err == nil {
 			return
 		}
+		// Not there yet (off, asleep, still starting): wait for it rather
+		// than exit, so `haco connect` or a reboot needs nothing more.
+		var regErr *agent.RegisterError
+		if errors.As(err, &regErr) && agent.Unreachable(regErr.Err) && ctx.Err() == nil {
+			log.Printf("%v; trying again in %s", err, wait)
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(wait):
+			}
+			wait = min(wait*2, 30*time.Second)
+			continue
+		}
+		wait = 5 * time.Second
 		if errors.Is(err, agent.ErrShutdownByControlPlane) {
 			log.Print(err)
 			return

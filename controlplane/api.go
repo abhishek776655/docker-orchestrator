@@ -40,6 +40,8 @@ func NewHandler(svc *Service) http.Handler {
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/name", svc.handleSetNodeName)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/limits", svc.handleSetNodeLimits)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/reliability", svc.handleSetNodeReliability)
+	mux.HandleFunc("POST /v1/admin/nodes/{id}/ssh", svc.handleSetNodeSSH)
+	mux.HandleFunc("POST /v1/admin/nodes/connect", svc.handleConnectNodes)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/images/remove", svc.handleRemoveNodeImages)
 	mux.HandleFunc("POST /v1/admin/images/push", svc.handleImagePush)
 	mux.HandleFunc("POST /v1/admin/tunnel", svc.handleTunnelOpen)

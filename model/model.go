@@ -49,7 +49,17 @@ type Node struct {
 	// "always-on" or "laptop"; empty means decide from what the agent
 	// reports (a battery makes it a laptop). Stateful services prefer
 	// always-on nodes.
-	Reliability  string
+	Reliability string
+	// SSHTarget is how `haco connect` reaches the machine to start its
+	// agent: "user@host" or "user@host:port" ("" = not set). Recorded by
+	// `haco node add`, or set with `haco node ssh`.
+	SSHTarget string
+	// SSHKey is an identity file for that SSH connection ("" = ssh's own
+	// defaults and ssh-agent). Never a password.
+	SSHKey string
+	// AgentPath is the agent binary on that machine ("" = the usual places:
+	// ~/.haco/bin/agent, then agent or haco on PATH).
+	AgentPath    string
 	Address      string
 	Architecture string
 	Labels       map[string]string

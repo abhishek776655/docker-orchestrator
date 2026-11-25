@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ConfirmDialog } from '@/components/confirm-dialog'
+import { ConnectResults } from '@/components/connect-results'
 import { OsMonitor } from '@/components/os-monitor'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -10,6 +11,7 @@ import { ApiError, api, type Reliability } from '@/lib/api'
 import { OS_LABEL, STATE_LABEL, ageLabel, deriveNodes, offlineHint, stateTone, statusTone } from '@/lib/cluster'
 import { formatMem, liveMemGiB } from '@/lib/memory'
 import { requestLabel } from '@/lib/plan'
+import { sshTargetError } from '@/lib/connect'
 import { cn } from '@/lib/utils'
 
 const GIB = 1024 ** 3
@@ -70,6 +72,9 @@ export function NodePage() {
       navigate('/nodes')
     },
   })
+  const [ssh, setSsh] = useState<{ target: string; key: string; agent_path: string } | null>(null)
+  const connect = useMutation({ mutationFn: () => api.connectNodes([id]), onSuccess: refresh })
+  const saveSSH = useMutation({ mutationFn: (body: { target: string; key: string; agent_path: string }) => api.setNodeSSH(id, body), onSuccess: async () => { await refresh(); setSsh(null) } })
   const setReliability = useMutation({ mutationFn: (value: Reliability) => api.setNodeReliability(id, value), onSuccess: refresh })
   const rename = useMutation({ mutationFn: () => api.setNodeName(id, newName.trim()), onSuccess: async () => { await refresh(); close() } })
   const removeImages = useMutation({
@@ -127,6 +132,11 @@ export function NodePage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => { cordon.reset(); setDialog('cordon') }}>{cordoned ? 'Uncordon' : 'Cordon'}</Button>
+            {!node.isHost && node.state === 'offline' && (
+              <Button disabled={connect.isPending} title={raw.SSHTarget ? `Start its agent over SSH (${raw.SSHTarget})` : 'Set an SSH target below first'} onClick={() => connect.mutate()}>
+                {connect.isPending ? 'Connecting…' : 'Connect'}
+              </Button>
+            )}
             <Button variant="outline" onClick={() => { rename.reset(); setNewName(node.name === node.id ? '' : node.name); setDialog('rename') }}>Rename</Button>
             {!node.isHost && <Button variant="outline" onClick={() => { revoke.reset(); setDialog('revoke') }}>Revoke credentials</Button>}
             {!node.isHost && <Button variant="outline" className="text-bad-fg" onClick={() => { remove.reset(); setForce(false); setDialog('remove') }}>Remove node</Button>}
@@ -137,6 +147,13 @@ export function NodePage() {
         </p>
       </div>
 
+      {(connect.isPending || connect.data || connect.error) && (
+        <Card className="p-4">
+          {connect.isPending && <p role="status" className="m-0 text-[13px] text-muted-foreground">Starting its agent over SSH and waiting for a heartbeat (up to about a minute)…</p>}
+          {connect.error && <p role="alert" className="m-0 text-[13px] text-bad-fg">{connect.error.message}</p>}
+          {connect.data && <ConnectResults results={connect.data} names={{ [node.id]: node.name }} />}
+        </Card>
+      )}
       {node.state === 'throttling' && (
         <div role="status" className="rounded-lg border border-warn/40 bg-warn-soft px-4 py-3.5 text-warn-fg">
           <strong className="font-semibold">Running hot at {Math.round(node.thermal.TemperatureC)} °C.</strong> The agent reports throttling, so the scheduler
@@ -146,7 +163,9 @@ export function NodePage() {
       {node.state === 'offline' && (
         <div role="status" className="rounded-lg border border-bad/30 bg-bad-soft px-4 py-3.5 text-bad-fg">
           <strong className="font-semibold">{node.maybeAsleep ? 'No heartbeat: probably asleep.' : 'No heartbeat.'}</strong> {offlineHint(node)}{' '}
-          {node.maybeAsleep ? <>If it stays silent after waking, start it with <span className={mono}>haco agent run</span>.</> : <>Start it on that machine with <span className={mono}>haco agent run</span>.</>}
+          {raw.SSHTarget && !node.isHost
+            ? <>Use <strong className="font-semibold">Connect</strong> to start its agent over SSH, or run <span className={mono}>haco agent run</span> on that machine.</>
+            : node.maybeAsleep ? <>If it stays silent after waking, start it with <span className={mono}>haco agent run</span>.</> : <>Start it on that machine with <span className={mono}>haco agent run</span>.</>}
         </div>
       )}
 
@@ -232,6 +251,51 @@ export function NodePage() {
             </p>
             {setReliability.error && <p role="alert" className="m-0 text-[13px] text-bad-fg">{setReliability.error.message}</p>}
           </Section>
+
+          {!node.isHost && (
+            <Section title="SSH for Connect">
+              <p className="m-0 text-[13px] text-muted-foreground">
+                How Connect (and <span className={mono}>haco connect</span>) reaches this machine to start its agent after a reboot or sleep. Keys or ssh-agent only, never a password; SSH runs from the control plane's machine.
+              </p>
+              {ssh === null ? (
+                <>
+                  <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-[13px]">
+                    <dt className="text-muted-foreground">Target</dt><dd className={`${mono} m-0`}>{raw.SSHTarget || <span className="font-sans text-muted-foreground">not set</span>}</dd>
+                    {raw.SSHKey && <><dt className="text-muted-foreground">Key</dt><dd className={`${mono} m-0`}>{raw.SSHKey}</dd></>}
+                    {raw.AgentPath && <><dt className="text-muted-foreground">Agent</dt><dd className={`${mono} m-0`}>{raw.AgentPath}</dd></>}
+                  </dl>
+                  <div>
+                    <Button type="button" variant="outline" onClick={() => { saveSSH.reset(); setSsh({ target: raw.SSHTarget ?? '', key: raw.SSHKey ?? '', agent_path: raw.AgentPath ?? '' }) }}>
+                      {raw.SSHTarget ? 'Edit' : 'Set SSH target'}
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (!sshTargetError(ssh.target)) saveSSH.mutate(ssh) }}>
+                  {([['target', 'Target', 'me@mac-mini.local'], ['key', 'Key file (optional)', '~/.ssh/id_ed25519'], ['agent_path', 'Agent binary (optional)', '~/.haco/bin/agent']] as const).map(([field, label, placeholder]) => (
+                    <label key={field} className="flex flex-col gap-1 text-[13px]">
+                      <span className="font-medium">{label}</span>
+                      <input
+                        value={ssh[field]}
+                        placeholder={placeholder}
+                        spellCheck={false}
+                        autoCapitalize="off"
+                        onChange={(e) => setSsh({ ...ssh, [field]: e.target.value })}
+                        aria-invalid={field === 'target' && !!sshTargetError(ssh.target)}
+                        className={cn(`${mono} min-h-11 rounded-md border bg-card px-3 text-sm`, field === 'target' && sshTargetError(ssh.target) ? 'border-bad' : 'border-zinc-300')}
+                      />
+                    </label>
+                  ))}
+                  {sshTargetError(ssh.target) && <p role="alert" className="m-0 text-[13px] text-bad-fg">{sshTargetError(ssh.target)}</p>}
+                  {saveSSH.error && <p role="alert" className="m-0 text-[13px] text-bad-fg">{saveSSH.error.message}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="submit" disabled={saveSSH.isPending || !!sshTargetError(ssh.target)}>{ssh.target.trim() === '' ? 'Save (clears it)' : 'Save'}</Button>
+                    <Button type="button" variant="outline" onClick={() => setSsh(null)}>Cancel</Button>
+                  </div>
+                </form>
+              )}
+            </Section>
+          )}
 
           <Section title="Identity">
             <dl className="m-0 grid grid-cols-[max-content_1fr] gap-x-5 gap-y-2 text-[13px]">

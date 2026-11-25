@@ -896,6 +896,8 @@ func node(baseURL string, args []string) error {
 		return post(baseURL, "/v1/admin/nodes/"+neturl.PathEscape(rest[0])+"/revoke", []byte(`{}`))
 	case "rm":
 		return removeNode(baseURL, rest)
+	case "ssh":
+		return setNodeSSH(baseURL, rest)
 	default:
 		if len(args) == 1 {
 			fmt.Fprintf(os.Stderr, "haco: \"haco node <id>\" is now \"haco node show <id>\" (the old form still works)\n")
@@ -1235,7 +1237,35 @@ func shutdown(baseURL string, args []string) error {
 // default) each node builds its own images from the shipped context;
 // --registry turns on the local build/push registry (HACO_REGISTRY_ADDR=auto)
 // unless the caller already set HACO_REGISTRY_ADDR.
+// start runs startControlPlane, then with --connect starts every known
+// node's agent too: after a reboot, one command brings the cluster back.
 func start(baseURL string, args []string) error {
+	connect := false
+	rest := make([]string, 0, len(args))
+	for _, a := range args {
+		if a == "--connect" {
+			connect = true
+			continue
+		}
+		rest = append(rest, a)
+	}
+	if connect {
+		for _, a := range rest {
+			if a == "--logs" || a == "--tui" || a == "--foreground" || a == "-f" {
+				return fmt.Errorf("--connect can't be combined with %s; run haco connect separately", a)
+			}
+		}
+	}
+	if err := startControlPlane(baseURL, rest); err != nil || !connect {
+		return err
+	}
+	for i := 0; i < 40 && !controlPlaneUp(baseURL); i++ {
+		time.Sleep(500 * time.Millisecond) // a just-installed service may still be starting
+	}
+	return connectCmd(baseURL, nil)
+}
+
+func startControlPlane(baseURL string, args []string) error {
 	foreground, registry, showLogs, showTUI, web, asService := false, false, false, false, false, false
 	for _, a := range args {
 		switch a {
