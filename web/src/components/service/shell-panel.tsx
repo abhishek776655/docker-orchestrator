@@ -40,7 +40,7 @@ export function ShellPanel({ project, service, revision, node, open, onOpenChang
 
     const term = new Terminal({
       cursorBlink: true,
-      fontFamily: '"IBM Plex Mono", ui-monospace, monospace',
+      fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
       fontSize: 13,
       theme: { background: '#18181b', foreground: '#e4e4e7', cursor: '#e4e4e7', selectionBackground: '#3f3f46' },
     })
@@ -48,6 +48,13 @@ export function ShellPanel({ project, service, revision, node, open, onOpenChang
     term.loadAddon(fit)
     term.open(el)
     fit.fit()
+    // The web font may still be loading; measure the cells again once it is.
+    void document.fonts?.load('13px "JetBrains Mono Variable"').then(() => {
+      if (term.element) {
+        term.options.fontFamily = term.options.fontFamily
+        fit.fit()
+      }
+    })
 
     const ws = new WebSocket(shellUrl(window.location, { project, service, revision }, { cols: term.cols, rows: term.rows }))
     ws.binaryType = 'arraybuffer'
