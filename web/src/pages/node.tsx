@@ -86,16 +86,10 @@ export function NodePage() {
     },
   })
 
-  const crumbs = (
-    <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
-      <Link to="/nodes" className="underline">Nodes</Link> / <span className={`${mono} text-foreground`}>{node?.name ?? id}</span>
-    </nav>
-  )
 
   if (!node || !raw) {
     return (
       <main className="mx-auto flex max-w-[1280px] flex-col gap-4 p-6">
-        {crumbs}
         <Card className="p-6">
           <h1 className="m-0 text-lg font-semibold">{nodesQ.isPending ? 'Loading…' : 'Node not found'}</h1>
           {!nodesQ.isPending && <p className="m-0 mt-1 text-muted-foreground">No node is joined as <span className={mono}>{id}</span>. <Link to="/nodes" className="underline">All nodes</Link>.</p>}
@@ -113,7 +107,6 @@ export function NodePage() {
   return (
     <main className="mx-auto flex max-w-[1280px] flex-col gap-6 p-6">
       <div className="flex flex-col gap-3">
-        {crumbs}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <OsMonitor os={node.os} size={56} dim={node.state === 'offline'} />

@@ -31,6 +31,11 @@
   --color-info: #1f4a8a;
   --color-info-soft: #e3eaf6;
   --color-info-fg: #1f4a8a;
+
+  /* The frame behind the page panel and the sidebar on it. */
+  --color-sidebar: #f4f3f0;
+  --color-sidebar-foreground: #5c5850;
+  --color-sidebar-accent: #ffffff;
 }
 
 @layer base {

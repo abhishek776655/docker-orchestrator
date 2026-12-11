@@ -140,19 +140,10 @@ export function ProjectPage() {
   const graph = useMemo(() => (project ? graphNodesOf(project) : []), [project])
   const events = useMemo(() => projectEvents(name, eventsQ.data ?? []), [name, eventsQ.data])
 
-  const crumbs = (
-    <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
-      <Link to="/projects" className="underline">
-        Projects
-      </Link>{' '}
-      / <span className="font-mono text-foreground">{name}</span>
-    </nav>
-  )
 
   if (!project) {
     return (
       <main className="mx-auto flex max-w-[1180px] flex-col gap-4 p-6">
-        {crumbs}
         <Card className="p-6">
           <h1 className="m-0 text-lg font-semibold">{workloadsQ.isPending ? 'Loading…' : 'Project not found'}</h1>
           {!workloadsQ.isPending && (
@@ -171,7 +162,6 @@ export function ProjectPage() {
   return (
     <main className="mx-auto flex max-w-[1180px] flex-col gap-6 p-6">
       <div className="flex flex-col gap-3">
-        {crumbs}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-2">
             <h1 className="m-0 font-mono text-2xl font-semibold tracking-tight">{project.name}</h1>

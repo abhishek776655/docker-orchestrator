@@ -185,17 +185,10 @@ export function ServicePage() {
     },
   })
 
-  const crumbs = (
-    <nav aria-label="Breadcrumb" className="text-[13px] text-muted-foreground">
-      <Link to="/projects" className="underline">Projects</Link> /{' '}
-      <Link to={`/projects/${encodeURIComponent(name)}`} className={`${mono} underline`}>{name}</Link> / <span className={`${mono} text-foreground`}>{service}</span>
-    </nav>
-  )
 
   if (!detail) {
     return (
       <main className="mx-auto flex max-w-[1280px] flex-col gap-4 p-6">
-        {crumbs}
         <Card className="p-6">
           <h1 className="m-0 text-lg font-semibold">{workloadsQ.isPending ? 'Loading…' : 'Service not found'}</h1>
           {!workloadsQ.isPending && (
@@ -222,7 +215,6 @@ export function ServicePage() {
   return (
     <main className="mx-auto flex max-w-[1280px] flex-col gap-6 p-6">
       <div className="flex flex-col gap-3">
-        {crumbs}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className={`${mono} m-0 text-[28px] font-medium`}>{detail.name}</h1>
