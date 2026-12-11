@@ -23,10 +23,11 @@ const (
 	groupCluster = "Cluster"
 	groupNodes   = "Nodes"
 	groupAgent   = "This machine as a node"
+	groupAccount = "Plan and account"
 	groupViews   = "Views"
 )
 
-var groupOrder = []string{groupProject, groupCluster, groupNodes, groupAgent, groupViews}
+var groupOrder = []string{groupProject, groupCluster, groupNodes, groupAgent, groupAccount, groupViews}
 
 var groupNotes = map[string]string{
 	groupProject: "-f defaults to the Compose file in this folder, -p to that folder's name",
@@ -37,7 +38,7 @@ const composeFlagHelp = `  [service...]            only these services and what 
   -f, --file <path>       Compose file (default: compose.yaml, compose.yml, docker-compose.yaml
                           or docker-compose.yml in this folder)
   -p, --project <name>    project name (default: the Compose file's folder name; also reads
-                          COMPOSE_PROJECT_NAME)
+                          COMPOSE_PROJECT_NAME; --project-name works too)
   --pin-host <svc,...>    for this call only, pin just these services to this machine (say, a
                           database and the service you are editing); all others schedule anywhere
   --pin-node <node>=<svc,...>
@@ -192,8 +193,11 @@ record of the project; with --all, every record of every project. Stop keeps a r
 		{
 			name: "projects", group: groupProject,
 			summary: "list projects with a status summary",
-			detail:  `Usage: haco projects`,
-			run:     func(u string, a []string) error { return projects(u, a) },
+			detail: `Usage: haco projects
+
+Lists every project the control plane knows, with how many of its services are running,
+stopped or failed.`,
+			run: func(u string, a []string) error { return projects(u, a) },
 		},
 		{
 			name: "services", group: groupProject,
@@ -311,8 +315,11 @@ the control plane. 'haco start' and 'haco agent run' bring the same services bac
 		{
 			name: "nodes", group: groupNodes,
 			summary: "list the nodes",
-			detail:  `Usage: haco nodes`,
-			run:     func(u string, _ []string) error { return nodes(u) },
+			detail: `Usage: haco nodes
+
+Lists every node: name, status, address, CPU architecture, CPU and memory, and last heartbeat.
+'haco node show <id>' prints one node's full detail.`,
+			run: func(u string, _ []string) error { return nodes(u) },
 		},
 		{
 			name: "node", group: groupNodes,
@@ -368,14 +375,20 @@ projects.`,
 		{
 			name: "events", group: groupViews,
 			summary: "recent audit events",
-			detail:  `Usage: haco events [project]`,
-			run:     func(u string, a []string) error { return getOptionalProject(u, "/v1/events", a) },
+			detail: `Usage: haco events [project]
+
+Prints the control plane's recent audit events as JSON: deploys, placements, failures, node
+joins and changes. With a project, only that project's events.`,
+			run: func(u string, a []string) error { return getOptionalProject(u, "/v1/events", a) },
 		},
 		{
 			name: "metrics", group: groupViews,
 			summary: "node and workload counts",
-			detail:  `Usage: haco metrics [project]`,
-			run:     func(u string, a []string) error { return getOptionalProject(u, "/v1/metrics", a) },
+			detail: `Usage: haco metrics [project]
+
+Prints node counts by availability and workload counts by status, as JSON. With a project,
+the workload counts cover only that project.`,
+			run: func(u string, a []string) error { return getOptionalProject(u, "/v1/metrics", a) },
 		},
 	}, licenseCommands()...)
 }
@@ -473,7 +486,15 @@ func usage() { printOverview(os.Stdout) }
 func printOverview(w io.Writer) {
 	fmt.Fprintln(w, "haco: run a Docker Compose project across the machines you already have")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Usage: haco <command> [args]     haco help <command> shows a command's flags")
+	fmt.Fprintln(w, "Usage: haco <command> [args]")
+	fmt.Fprintln(w, "       haco help <command>        a command's flags and examples (or haco <command> -h)")
+	fmt.Fprintln(w, "       haco version               this build's version")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Get started")
+	fmt.Fprintln(w, "  haco start --web               start the control plane and the web console")
+	fmt.Fprintln(w, "  haco node add user@host        add another machine over SSH (or: haco node join-token)")
+	fmt.Fprintln(w, "  haco deploy                    deploy the Compose project in this folder")
+	fmt.Fprintln(w, "  haco ps                        see where each service runs")
 	byGroup := map[string][]command{}
 	for _, c := range commandTable() {
 		byGroup[c.group] = append(byGroup[c.group], c)
@@ -490,8 +511,19 @@ func printOverview(w io.Writer) {
 		}
 	}
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "The control plane is at $HACO_CONTROLPLANE_URL (default http://localhost:8099).")
+	fmt.Fprintln(w, "Environment")
+	fmt.Fprintln(w, "  HACO_CONTROLPLANE_URL   control plane to talk to (default http://localhost:8099)")
+	fmt.Fprintln(w, "  HACO_DATA_DIR           this machine's haco state: node credential, logs (default ~/.haco)")
+	fmt.Fprintln(w, "  HACO_WEB_DIR            web console files for 'start --web' (default ~/.haco/web)")
+	fmt.Fprintln(w, "  HACO_CONTROLPLANE_BIN   controlplane binary 'start' runs (default: next to haco, or $PATH)")
+	fmt.Fprintln(w, "  HACO_AGENT_BIN          agent binary for this machine's node (same lookup)")
+	fmt.Fprintln(w)
+	fmt.Fprintln(w, "Install or upgrade")
+	fmt.Fprintln(w, "  curl -fsSL "+installURL+" | sh")
 }
+
+// installURL is the one-line installer, attached to every release.
+const installURL = "https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh"
 
 // printHelp implements `haco help [command]`.
 func printHelp(w io.Writer, args []string) error {

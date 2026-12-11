@@ -21,37 +21,46 @@ import (
 func licenseCommands() []command {
 	return []command{
 		{
-			name: "license", group: groupCluster,
+			name: "license", group: groupAccount,
 			summary: "show the plan, limits and usage; set, refresh or clear a key",
 			detail: `Usage: haco license [status|set <key>|refresh|clear]
 
   status          plan, limits against usage, expiry and account link (the default)
-  set <key>       use a key pasted from your account page (for clusters without internet)
-  refresh         ask the account service for a new key now
+  set <key>       use a key copied from your account page (for clusters without internet)
+  refresh         ask the account site for a new key now, e.g. right after upgrading
   clear           drop a pasted key; the cluster falls back to the free plan
 
 The free plan allows 3 nodes and 2 projects. Running services are never stopped by a limit:
-only adding a node or deploying a new project is refused. 'haco login' links this cluster to
-your account so its key renews by itself.`,
+only adding a node or deploying a new project past it is refused. A paid key that expires
+keeps its limits for 14 more days (grace), then the free plan applies.
+
+  haco license                   what this cluster may use, and how much it uses
+  haco license set 'haco1....'   apply a key on a machine without internet`,
 			run: licenseCmd,
 		},
 		{
-			name: "login", group: groupCluster,
-			summary: "link this cluster to your haco account (lifts the free-plan limits)",
+			name: "login", group: groupAccount,
+			summary: "link this cluster to your haco account; its key then renews by itself",
 			detail: `Usage: haco login [--name <cluster name>] [--no-browser]
 
-Shows a code and opens the account page to approve it. Once approved, the control plane gets
-this cluster's key and renews it every month by itself.
+Shows a code and opens the account page to approve it (sign in or create a free account
+there). Once approved, the control plane gets this cluster's key under your account's plan
+and renews it by itself; after you upgrade, it picks up the new plan within about 12 hours
+('haco license refresh' does it at once). An account covers one cluster on Free and Pro;
+linking another replaces it.
 
   --name <name>   name shown on your account page (default: this machine's host name)
   --no-browser    print the link instead of opening it`,
 			run: loginCmd,
 		},
 		{
-			name: "logout", group: groupCluster,
+			name: "logout", group: groupAccount,
 			summary: "unlink this cluster from your account (its key works until it expires)",
-			detail:  `Usage: haco logout`,
-			run:     logoutCmd,
+			detail: `Usage: haco logout
+
+Unlinks this cluster: its account token is revoked, so its key no longer renews. The current
+key keeps working until it expires, then the free plan applies. Run 'haco login' to link again.`,
+			run: logoutCmd,
 		},
 	}
 }
