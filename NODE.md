@@ -2,7 +2,12 @@
 
 Turns this machine into a worker for a haco cluster. Docker must be running.
 
-1. Unpack (macOS or Linux, same CPU type as this bundle):
+1. Install, with one command:
+
+       curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --node
+
+   (it puts `agent` and `haco` in `~/.local/bin`), or unpack this bundle
+   (macOS or Linux, same CPU type as the bundle) and use `./agent`, `./haco`:
 
        mkdir -p ~/haco && tar -xzf haco-node_*.tar.gz -C ~/haco && cd ~/haco
 

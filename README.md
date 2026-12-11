@@ -12,16 +12,18 @@ agent per machine, a CLI and a web console.
 
 ## Quick start
 
-You need Docker on every machine and Go 1.26+ to build (Node.js and npm
-only for the web console). All machines must be on the same network.
+You need Docker on every machine, all on the same network.
 
 **1. Install** on every machine you want in the cluster:
 
 ```bash
-git clone https://github.com/abhishek776655/docker-orchestrator.git
-cd docker-orchestrator
-./install.sh
+curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh
 ```
+
+It downloads the latest release for the machine's OS and CPU, checks it
+against the release's checksums and puts `haco`, `agent` and `controlplane`
+in `~/.local/bin` (see [Install](#install) for options, or to build from
+source).
 
 **2. Start the control plane** on one machine:
 
@@ -56,18 +58,39 @@ Details on each step are under [Install](#install) and
 
 - Docker on every machine (Docker Desktop, Colima, Rancher Desktop or plain
   Docker on Linux). The socket is found automatically.
-- Go 1.26 or newer to build.
-- Node.js and npm, only for the web console.
+- Go 1.26 or newer and Node.js with npm, only to build from source.
 - Machines on the same network. The control plane listens on
   `127.0.0.1:8099` for operators and on port `8443` for agents.
 
 ## Install
 
+### One command (no Go needed)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh
+```
+
+`get.sh` picks the build for macOS or Linux on arm64 or amd64 (the native
+one under Rosetta too), downloads the latest release, checks it against
+`checksums.txt` and installs `haco`, `agent` and `controlplane` into
+`~/.local/bin`, plus the web console into `~/.haco/web`. It needs curl or
+wget. Run it again to upgrade; a running agent picks up the new binary when
+it restarts. Options go after `sh -s --`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --node              # worker: agent and haco only
+curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --version v0.1.0    # a specific release
+curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --dir /usr/local/bin # another bin folder
+```
+
+### From source
+
 `./install.sh` installs `controlplane`, `agent` and `haco` into
 `$(go env GOPATH)/bin` and, when npm is available, builds the web console
-into `~/.haco/web`. Make sure that bin folder is on your `PATH`.
+into `~/.haco/web`. It needs Go 1.26 or newer. Make sure that bin folder is
+on your `PATH`.
 
-### Prebuilt binaries (no Go needed)
+### Release archives by hand
 
 Each tagged release has `haco_<version>_<os>_<arch>.tar.gz` for macOS and
 Linux on arm64 and amd64, with `haco`, `agent` and `controlplane` inside,

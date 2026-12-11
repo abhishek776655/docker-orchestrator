@@ -21,10 +21,9 @@ tar -czf dist-web/haco-web.tar.gz -C web/dist .
 echo "==> binaries (snapshot, nothing is published)"
 goreleaser release --snapshot --clean --skip=publish
 
-# Snapshots skip the release step, so copy the web tarball and add it to the
-# checksums by hand to match what a real release uploads.
+# Snapshots skip the release step, so copy the web tarball next to the
+# archives to match what a real release uploads (checksums.txt lists it).
 cp dist-web/haco-web.tar.gz dist/
-(cd dist && shasum -a 256 haco-web.tar.gz >> checksums.txt)
 
 echo
 echo "==> done"

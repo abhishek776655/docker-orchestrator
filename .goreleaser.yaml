@@ -62,6 +62,10 @@ archives:
 
 checksum:
   name_template: checksums.txt
+  # The web console is built outside GoReleaser; list it too, so get.sh can
+  # check it like the archives.
+  extra_files:
+    - glob: ./dist-web/haco-web.tar.gz
 
 changelog:
   sort: asc
