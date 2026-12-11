@@ -33,6 +33,19 @@ export interface ApiNode {
 
 export type Reliability = 'auto' | 'always-on' | 'laptop'
 
+// controlplane.Forward: a port forward the control plane runs for the console.
+export interface PortForward {
+  id: string
+  project: string
+  service: string
+  port: number
+  local_port: number
+  address: string
+  started_at: string
+  connections: number
+  last_error?: string
+}
+
 // controlplane.ConnectResult: what haco connect did for one node.
 export interface ConnectResult {
   node: string
@@ -299,6 +312,18 @@ export const api = {
     const res = await postJson('/v1/admin/nodes/connect', { nodes })
     if (!res.ok) throw await errorFrom(res)
     return ((await res.json()) as { results: ConnectResult[] | null }).results ?? []
+  },
+  // Port forwards run by the control plane on its own machine's 127.0.0.1.
+  forwards: (project: string) => request<PortForward[] | null>(`/v1/admin/forwards?project=${encodeURIComponent(project)}`).then((v) => v ?? []),
+  // local_port 0: the container port's number, or any free one if that is taken.
+  startForward: async (body: { project: string; service: string; port: number; local_port: number }): Promise<PortForward> => {
+    const res = await postJson('/v1/admin/forwards', body)
+    if (!res.ok) throw await errorFrom(res)
+    return (await res.json()) as PortForward
+  },
+  stopForward: async (id: string): Promise<void> => {
+    const res = await fetch(`/v1/admin/forwards/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    if (!res.ok && res.status !== 404) throw await errorFrom(res)
   },
   // An empty target clears it (and the key and agent path with it).
   setNodeSSH: async (id: string, body: { target: string; key: string; agent_path: string }): Promise<void> => {

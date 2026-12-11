@@ -135,6 +135,12 @@ A binary built from source reports its version as `dev`.
   what to keep on the host, then review the plan and dependency graph,
   change placements and deploy with live status.
 - Project, service and node pages; a searchable, paginated event history.
+- On a service page, **Open shell** runs a terminal in the container, and
+  **Forward port…** gives the `haco port-forward` command or, with **Run**,
+  has the control plane forward the port itself on its machine's
+  `127.0.0.1` until you press **Stop** (or the control plane stops). Run is
+  offered only when the console is open at `localhost`, since that is where
+  the port opens.
 
 ## Setting up a cluster
 

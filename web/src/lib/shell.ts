@@ -55,3 +55,13 @@ export function validPort(n: number): boolean {
 export function forwardablePorts(bindings: { container: number }[], exposed: number[] | null | undefined): number[] {
   return [...new Set([...bindings.map((b) => b.container), ...(exposed ?? [])])].filter(validPort).sort((a, b) => a - b)
 }
+
+/**
+ * Whether this page was opened on the control plane's own machine. A forward
+ * the control plane runs listens on that machine's 127.0.0.1, so it is only
+ * reachable from a browser (and tools) on the same machine.
+ */
+export function onControlPlaneMachine(hostname: string): boolean {
+  const h = hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  return h === 'localhost' || h.endsWith('.localhost') || h === '::1' || /^127\./.test(h)
+}

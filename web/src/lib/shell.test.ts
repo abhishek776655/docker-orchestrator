@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { forwardablePorts, forwardAllCommand, forwardCommand, parseShellEvent, resizeMessage, shellUrl, validPort } from './shell'
+import { forwardablePorts, forwardAllCommand, forwardCommand, onControlPlaneMachine, parseShellEvent, resizeMessage, shellUrl, validPort } from './shell'
 
 describe('shellUrl', () => {
   const target = { project: 'shop', service: 'api', revision: 'latest' }
@@ -60,5 +60,12 @@ describe('port forwarding', () => {
 
   it('validates local port numbers', () => {
     expect([0, 1, 65535, 65536, 1.5, NaN].map(validPort)).toEqual([false, true, true, false, false, false])
+  })
+})
+
+describe('onControlPlaneMachine', () => {
+  it('is true only for loopback names, where a forward on 127.0.0.1 is reachable', () => {
+    for (const h of ['localhost', '127.0.0.1', '127.0.1.1', '[::1]', '::1', 'app.localhost']) expect(onControlPlaneMachine(h)).toBe(true)
+    for (const h of ['192.168.1.5', 'mac.local', 'example.com', '10.0.0.127']) expect(onControlPlaneMachine(h)).toBe(false)
   })
 })

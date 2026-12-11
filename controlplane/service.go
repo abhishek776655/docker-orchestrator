@@ -68,6 +68,8 @@ type Service struct {
 	imagePushes imagePushState
 	// tunnels holds interactive sessions (exec, port-forward) being joined.
 	tunnels tunnelState
+	// forwards are port forwards the console started (forwards.go).
+	forwards forwardState
 
 	// volumeSnapshots holds a directory bind mount's content as a tarball,
 	// keyed by workload-key + volume index — the same in-memory, fetch-
