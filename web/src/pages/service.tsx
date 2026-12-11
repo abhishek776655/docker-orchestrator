@@ -562,7 +562,7 @@ export function ServicePage() {
             </div>
           </Section>
 
-          <section aria-label="Logs" className="flex flex-col gap-3 rounded-[10px] bg-zinc-900 p-5">
+          <section aria-label="Logs" className="flex flex-col gap-3 rounded-lg bg-zinc-900 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="m-0 text-base font-semibold text-zinc-100">Logs</h2>
               <div className="flex flex-wrap items-center gap-3">

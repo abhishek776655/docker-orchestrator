@@ -39,7 +39,7 @@ export function DependencyGraph({ nodes }: { nodes: GraphNodeInfo[] }) {
     : 'Hover or tab to a service to trace what it waits for and what waits for it. Click to pin it.'
 
   return (
-    <div className="overflow-hidden rounded-[10px] border border-border bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div role="status" aria-live="polite" className="flex min-h-11 items-center border-b border-border px-4 py-2.5 text-[13px] text-zinc-700">
         {caption}
       </div>
@@ -86,7 +86,7 @@ export function DependencyGraph({ nodes }: { nodes: GraphNodeInfo[] }) {
                 onBlur={() => setHover(null)}
                 onClick={() => setPinned(pinned === n.name ? null : n.name)}
                 className={cn(
-                  'absolute flex items-center overflow-hidden rounded-[10px] border bg-card px-3 py-2 text-left shadow-sm transition-opacity',
+                  'absolute flex items-center overflow-hidden rounded-lg border bg-card px-3 py-2 text-left shadow-sm transition-opacity',
                   failed ? 'border-bad' : onPath(n.name) ? 'border-primary' : 'border-border',
                   n.name === target && 'ring-[3px] ring-primary/20',
                 )}

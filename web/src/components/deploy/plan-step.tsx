@@ -195,7 +195,7 @@ export function PlanStep({ compose, config, onChange, onBack }: Props) {
 
   return (
     <>
-      <section aria-label="Plan summary" className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-[10px] border border-border bg-card px-5 py-3.5">
+      <section aria-label="Plan summary" className="flex flex-wrap items-center gap-x-6 gap-y-2.5 rounded-lg border border-border bg-card px-5 py-3.5">
         {[
           [services.length, 'services'],
           [stages, 'stages'],

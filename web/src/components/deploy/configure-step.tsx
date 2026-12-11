@@ -292,7 +292,7 @@ export function ConfigureStep({ compose, config, onChange, onBack, onNext }: Pro
         )}
       </Card>
 
-      <aside aria-label="Detected in the compose file" className="flex min-w-0 flex-[1_1_280px] flex-col gap-1 rounded-[10px] border border-border bg-card p-5">
+      <aside aria-label="Detected in the compose file" className="flex min-w-0 flex-[1_1_280px] flex-col gap-1 rounded-lg border border-border bg-card p-5">
         <h3 className="m-0 mb-2 text-sm font-semibold">Detected in {compose.name}</h3>
         <Row label="Services" value={summary.services.length} />
         <Row label="Built from source" value={summary.builds} />

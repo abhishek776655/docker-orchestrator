@@ -105,7 +105,7 @@ export function UploadStep({ compose, onLoad, onClear, onContinue }: Props) {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            'flex flex-col items-center gap-2.5 rounded-[10px] border-2 border-dashed px-4 py-7 text-center',
+            'flex flex-col items-center gap-2.5 rounded-lg border-2 border-dashed px-4 py-7 text-center',
             dragging ? 'border-primary bg-muted' : 'border-zinc-300 bg-background',
           )}
         >
@@ -161,7 +161,7 @@ export function UploadStep({ compose, onLoad, onClear, onContinue }: Props) {
 
       {compose && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[10px] border border-border p-3.5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-border p-3.5">
             <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-ok-soft text-ok-fg">
               <FileText className="size-5" />
             </span>

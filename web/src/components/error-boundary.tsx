@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children
     return (
-      <div role="alert" className="flex max-w-[640px] flex-col gap-3 rounded-[10px] border border-border bg-card p-6">
+      <div role="alert" className="flex max-w-[640px] flex-col gap-3 rounded-lg border border-border bg-card p-6">
         <h2 className="m-0 text-lg font-semibold">This page hit a problem</h2>
         <p className="m-0 font-mono text-[13px] text-bad-fg">{this.state.error.message}</p>
         <div>

@@ -22,17 +22,17 @@
   --color-accent: #f4f4f5;
   --color-accent-foreground: #18181b;
 
-  /* Radius and elevation from DataChannel V3: fixed radii, flat controls,
-     soft layered shadows for surfaces and floating panels. */
-  --radius-sm: 8px;
-  --radius-md: 9px;
-  --radius-lg: 10px; /* inner boxes and banners; cards use xl */
-  --radius-xl: 14px;
-  --shadow-xs: 0 1px 2px #22252b0a;
-  --shadow-surface: 0 0 0 1px #22252b08, 0 1px 3px #22252b0d, 0 4px 12px -2px #22252b0d;
-  --shadow-surface-hover: 0 0 0 1px #22252b0a, 0 2px 6px #22252b0f, 0 8px 20px -4px #22252b14;
-  --shadow-panel: 0 0 0 1px #22252b05, 0 2px 12px #22252b0b;
-  --shadow-popover: 0 0 0 1px #22252b0a, 0 8px 24px -4px #22252b1f, 0 2px 6px #22252b0f;
+  /* Radius and elevation, after DataChannel V3 but a step tighter: smaller
+     radii, and crisp low shadows instead of wide soft ones. */
+  --radius-sm: 6px;
+  --radius-md: 7px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --shadow-xs: 0 1px 2px #1018280d;
+  --shadow-surface: 0 1px 2px #1018280a, 0 1px 3px #1018280f;
+  --shadow-surface-hover: 0 2px 4px -1px #1018280f, 0 4px 8px -2px #10182814;
+  --shadow-panel: 0 1px 2px #1018280a, 0 1px 3px #1018280d;
+  --shadow-popover: 0 2px 4px -2px #1018280f, 0 8px 16px -4px #1018281f;
 
   --color-ok: #0b6b5d;
   --color-ok-soft: #dcefea;

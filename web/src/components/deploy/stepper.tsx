@@ -29,7 +29,7 @@ export function Stepper({ steps, current, onSelect }: Props) {
                 aria-current={active ? 'step' : undefined}
                 onClick={() => onSelect(n)}
                 className={cn(
-                  'flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-[10px] border py-1.5 pl-2.5 pr-3.5 text-left',
+                  'flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-lg border py-1.5 pl-2.5 pr-3.5 text-left',
                   active ? 'border-primary bg-card' : 'border-border bg-background',
                   s.locked ? 'cursor-not-allowed opacity-50' : 'hover:bg-card',
                 )}

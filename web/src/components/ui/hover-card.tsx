@@ -17,7 +17,7 @@ export function HoverCardContent({
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(
-          'z-50 w-72 rounded-[10px] border border-border bg-card p-4 text-card-foreground shadow-[0_8px_24px_rgba(24,24,27,0.14)] outline-none',
+          'z-50 w-72 rounded-lg border border-border bg-card p-4 text-card-foreground shadow-[0_8px_24px_rgba(24,24,27,0.14)] outline-none',
           className,
         )}
         {...props}

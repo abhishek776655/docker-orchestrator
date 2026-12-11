@@ -31,7 +31,7 @@ export function DeployBar({ services, states, nodes, stages, deployed, deploying
   return (
     <section
       aria-label="Deploy"
-      className="sticky bottom-0 z-[5] flex flex-col gap-3 rounded-[10px] border border-border bg-card px-5 py-4 shadow-[0_-4px_16px_rgba(24,24,27,0.08)]"
+      className="sticky bottom-0 z-[5] flex flex-col gap-3 rounded-lg border border-border bg-card px-5 py-4 shadow-[0_-4px_16px_rgba(24,24,27,0.08)]"
     >
       {error && (
         <p role="alert" className="m-0 rounded-md border border-bad/30 bg-bad-soft p-3 text-[13px] text-bad-fg">
