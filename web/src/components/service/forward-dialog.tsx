@@ -4,6 +4,7 @@ import { Check, Copy, ExternalLink, Play, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { api, type PortForward } from '@/lib/api'
+import { forwardError, rememberStopped } from '@/lib/forwards'
 import { forwardAllCommand, forwardCommand, onControlPlaneMachine, validPort } from '@/lib/shell'
 import { cn } from '@/lib/utils'
 
@@ -67,7 +68,7 @@ export function ForwardDialog({ project, service, ports, open, onOpenChange }: P
   })
   const running = (port: number) => (forwardsQ.data ?? []).find((f) => f.service === service && f.port === port)
   const [errors, setErrors] = useState<Record<number, string>>({})
-  const refresh = () => void qc.invalidateQueries({ queryKey: ['forwards', project] })
+  const refresh = () => void qc.invalidateQueries({ queryKey: ['forwards'] })
   const start = useMutation({
     mutationFn: (port: number) => api.startForward({ project, service, port, local_port: localFor(port) ?? 0 }),
     onMutate: (port) => setErrors((e) => ({ ...e, [port]: '' })),
@@ -75,7 +76,10 @@ export function ForwardDialog({ project, service, ports, open, onOpenChange }: P
     onSettled: refresh,
   })
   const stop = useMutation({
-    mutationFn: (f: PortForward) => api.stopForward(f.id),
+    mutationFn: async (f: PortForward) => {
+      await api.stopForward(f.id)
+      rememberStopped(f)
+    },
     onError: (err, f) => setErrors((e) => ({ ...e, [f.port]: forwardError(err) })),
     onSettled: refresh,
   })
@@ -184,9 +188,3 @@ function RunningLine({ forward }: { forward: PortForward }) {
   )
 }
 
-function forwardError(err: unknown): string {
-  const msg = err instanceof Error ? err.message : String(err)
-  if (/^404\b/.test(msg) && /page not found|404 Not Found$/i.test(msg)) return 'The control plane is older than this console. Update it (./install.sh) and restart it.'
-  if (/^409\b/.test(msg)) return `That local port is taken on this machine. Pick another one. (${msg.replace(/^409\s*/, '')})`
-  return msg
-}

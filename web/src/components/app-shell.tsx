@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Upload, X, type LucideIcon } from 'lucide-react'
+import { Activity, Cable, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Upload, X, type LucideIcon } from 'lucide-react'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { NotificationBell } from '@/components/notification-bell'
 import { api } from '@/lib/api'
@@ -32,7 +32,13 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { to: '/deploy', label: 'Deploy', icon: Upload },
     ],
   },
-  { title: 'Operate', items: [{ to: '/events', label: 'Events', icon: Activity }] },
+  {
+    title: 'Operate',
+    items: [
+      { to: '/forwards', label: 'Port forwards', icon: Cable },
+      { to: '/events', label: 'Events', icon: Activity },
+    ],
+  },
 ]
 
 const STORE_KEY = 'haco.sidebar'

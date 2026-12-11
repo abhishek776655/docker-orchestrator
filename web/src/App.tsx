@@ -10,6 +10,7 @@ import { NodesPage } from '@/pages/nodes'
 import { ProjectPage } from '@/pages/project'
 import { ServicePage } from '@/pages/service'
 import { ProjectsPage } from '@/pages/projects'
+import { ForwardsPage } from '@/pages/forwards'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="projects/:name/services/:service" element={<ServicePage />} />
         <Route path="deploy" element={<DeployPage />} />
         <Route path="events" element={<EventsPage />} />
+        <Route path="forwards" element={<ForwardsPage />} />
         <Route path="*" element={<Placeholder title="Not found" />} />
       </Route>
     </Routes>

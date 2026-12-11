@@ -314,7 +314,8 @@ export const api = {
     return ((await res.json()) as { results: ConnectResult[] | null }).results ?? []
   },
   // Port forwards run by the control plane on its own machine's 127.0.0.1.
-  forwards: (project: string) => request<PortForward[] | null>(`/v1/admin/forwards?project=${encodeURIComponent(project)}`).then((v) => v ?? []),
+  // An empty project lists every forward.
+  forwards: (project = '') => request<PortForward[] | null>(`/v1/admin/forwards${project ? `?project=${encodeURIComponent(project)}` : ''}`).then((v) => v ?? []),
   // local_port 0: the container port's number, or any free one if that is taken.
   startForward: async (body: { project: string; service: string; port: number; local_port: number }): Promise<PortForward> => {
     const res = await postJson('/v1/admin/forwards', body)

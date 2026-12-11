@@ -11,6 +11,7 @@ const SECTIONS: Record<string, string> = {
   projects: 'Projects',
   deploy: 'Deploy',
   events: 'Events',
+  forwards: 'Port forwards',
 }
 
 /**

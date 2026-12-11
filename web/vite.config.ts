@@ -16,10 +16,15 @@ export default defineConfig({
         target: api,
         changeOrigin: true,
         ws: true,
-        // The control plane only accepts a shell WebSocket whose Origin is its
-        // own host; in dev the page's origin is the Vite server's, so say it
-        // is the API's, as the proxy does for the Host header.
-        configure: (proxy) => proxy.on('proxyReqWs', (req) => req.setHeader('origin', api)),
+        // The control plane accepts a shell WebSocket or a forward start/stop
+        // only when its Origin is its own host; in dev the page's origin is the
+        // Vite server's, so say it is the API's, as the proxy does for Host.
+        configure: (proxy) => {
+          proxy.on('proxyReqWs', (req) => req.setHeader('origin', api))
+          proxy.on('proxyReq', (req) => {
+            if (req.getHeader('origin')) req.setHeader('origin', api)
+          })
+        },
       },
     },
   },
