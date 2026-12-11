@@ -21,6 +21,7 @@ import (
 	"github.com/abhishek/hardware-aware-container-orchestrator/buildinfo"
 	"github.com/abhishek/hardware-aware-container-orchestrator/controlplane"
 	"github.com/abhishek/hardware-aware-container-orchestrator/dockerutil"
+	"github.com/abhishek/hardware-aware-container-orchestrator/licensing"
 	"github.com/abhishek/hardware-aware-container-orchestrator/netutil"
 	"github.com/abhishek/hardware-aware-container-orchestrator/store"
 )
@@ -75,6 +76,21 @@ func main() {
 	}
 	joinManager := controlplane.NewJoinManager(s, fmt.Sprintf("https://%s", net.JoinHostPort(advertiseHost, fmt.Sprint(port))), fingerprint, dnsSuffix)
 	svc = svc.WithJoinManager(joinManager)
+	// Licensing: limits on nodes and projects, unless this build turns them
+	// off (licensing.Enforce=false). See controlplane/license.go.
+	if licensing.Enforced() {
+		lm, err := controlplane.NewLicenseManager(ctx, s, controlplane.LicenseOptions{AccountURL: os.Getenv("HACO_ACCOUNT_URL")})
+		if err != nil {
+			log.Fatalf("licensing: %v", err)
+		}
+		svc = svc.WithLicenseManager(lm)
+		go lm.Run(ctx)
+		l := lm.Limits()
+		log.Printf("license: %s plan (%s)", l.Plan, l.State)
+		if licensing.UsingTestKey() {
+			log.Printf("license: WARNING: this build checks keys against the test public key; anyone can make keys it accepts")
+		}
+	}
 	// A builder is always wired up, registry or not: with no registry
 	// configured, `build:` services build locally and are never pushed
 	// (build.Service.Build — registry-optional builds, single-machine

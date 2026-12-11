@@ -36,6 +36,9 @@ type Service struct {
 	store       *store.Store
 	builder     *build.Service // nil disables build-based deploys (image-only workloads still work)
 	joinManager *JoinManager
+	// license sets the cluster's limits (license*.go); nil means none.
+	license     *LicenseManager
+	licenseGate licenseGate
 
 	// buildContexts holds a tarball per workload key for registry-optional
 	// builds scheduled onto a node other than this control plane's own
@@ -393,6 +396,11 @@ func (svc *Service) ComposeDeploy(ctx context.Context, project, workingDir strin
 	if !plan.Networking.Supported {
 		return plan, nil, fmt.Errorf("compose plan recommends %s networking, which is not provisioned yet: %s", plan.Networking.Mode, strings.Join(plan.Networking.Reasons, "; "))
 	}
+	release, err := svc.admitProject(ctx, plan.Project)
+	if err != nil {
+		return plan, nil, err
+	}
+	defer release()
 	if len(opts.KeepRunning) > 0 {
 		svc.leaveRunningAlone(ctx, plan, opts.KeepRunning)
 	}
@@ -967,7 +975,7 @@ func (svc *Service) UncordonNode(ctx context.Context, nodeID string) error {
 func (svc *Service) RegisterNode(ctx context.Context, n model.Node) error {
 	n.Availability = model.Available
 	n.HeartbeatAt = time.Now()
-	return svc.store.UpsertNode(ctx, n)
+	return svc.admitNode(ctx, n.ID, func() error { return svc.store.UpsertNode(ctx, n) })
 }
 
 // Heartbeat refreshes a node's last-seen timestamp.

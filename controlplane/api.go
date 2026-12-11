@@ -21,6 +21,7 @@ import (
 // SRS 12.2 — a real OpenAPI contract comes once M2 is proven.
 func NewHandler(svc *Service) http.Handler {
 	mux := http.NewServeMux()
+	svc.registerLicenseRoutes(mux)
 
 	mux.HandleFunc("POST /v1/nodes", svc.handleRegisterNode)
 	mux.HandleFunc("POST /v1/nodes/{id}/heartbeat", svc.handleHeartbeat)
@@ -126,6 +127,14 @@ func (svc *Service) handleAgentJoin(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	// Refuse before the token is spent, so a full cluster can be joined
+	// later with the same token once there is room.
+	if err := svc.checkNewNode(r.Context(), req.NodeID); err != nil {
+		if !writeLimitError(w, err) {
+			writeError(w, http.StatusInternalServerError, err)
+		}
 		return
 	}
 	credential, err := svc.joinManager.Redeem(r.Context(), req.Token, req.NodeID)
@@ -245,6 +254,9 @@ func (svc *Service) handleRegisterNode(w http.ResponseWriter, r *http.Request) {
 	}
 	svc.recordBusyPorts(n.ID, req.BusyPorts)
 	if err := svc.RegisterNode(r.Context(), n); err != nil {
+		if writeLimitError(w, err) {
+			return
+		}
 		writeError(w, http.StatusInternalServerError, err)
 		return
 	}
@@ -347,6 +359,14 @@ func (svc *Service) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		DependsOn:    req.DependsOn,
 	}
 
+	release, err := svc.admitProject(r.Context(), wl.Project)
+	if err != nil {
+		if !writeLimitError(w, err) {
+			writeError(w, http.StatusInternalServerError, err)
+		}
+		return
+	}
+	defer release()
 	result, err := svc.Submit(r.Context(), wl, false)
 	if err != nil {
 		writeJSON(w, http.StatusConflict, map[string]any{
@@ -634,6 +654,9 @@ func (svc *Service) handleComposeDeploy(w http.ResponseWriter, r *http.Request) 
 	}
 	plan, results, err := svc.ComposeDeploy(r.Context(), req.Project, req.WorkingDir, []byte(req.Yaml), DeployOptions{NoCache: req.NoCache, OnlyService: req.OnlyService, PinHost: req.PinHost, PinNodes: req.PinNodes, Unpin: req.Unpin, Fresh: req.Fresh, Force: req.Force, KeepRunning: req.KeepRunning})
 	if err != nil {
+		if writeLimitError(w, err) {
+			return
+		}
 		status := http.StatusInternalServerError
 		if plan != nil && !plan.CanDeploy() {
 			status = http.StatusUnprocessableEntity

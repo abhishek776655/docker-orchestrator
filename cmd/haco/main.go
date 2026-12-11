@@ -401,6 +401,9 @@ func deployAndWatch(baseURL, project string, body []byte) error {
 		return err
 	}
 
+	if err := limitRefusal(resp.StatusCode, data); err != nil {
+		return err
+	}
 	if resp.StatusCode >= 300 {
 		var pretty bytes.Buffer
 		if json.Indent(&pretty, data, "", "  ") == nil {
@@ -1608,6 +1611,9 @@ func postQuiet(baseURL, path string, body []byte) error {
 	}
 	defer resp.Body.Close()
 	data, _ := io.ReadAll(resp.Body)
+	if err := limitRefusal(resp.StatusCode, data); err != nil {
+		return err
+	}
 	if resp.StatusCode >= 300 {
 		return fmt.Errorf("%s: %s", resp.Status, string(data))
 	}

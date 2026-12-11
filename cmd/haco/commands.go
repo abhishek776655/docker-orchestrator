@@ -49,7 +49,7 @@ const composeFlagHelp = `  [service...]            only these services and what 
 // commandTable lists every command. It is a function, not a variable, so
 // help can read it without an initialization cycle.
 func commandTable() []command {
-	return []command{
+	return append([]command{
 		{
 			name: "plan", group: groupProject,
 			summary: "preview where each service would run; changes nothing",
@@ -377,7 +377,7 @@ projects.`,
 			detail:  `Usage: haco metrics [project]`,
 			run:     func(u string, a []string) error { return getOptionalProject(u, "/v1/metrics", a) },
 		},
-	}
+	}, licenseCommands()...)
 }
 
 func findCommand(name string) *command {

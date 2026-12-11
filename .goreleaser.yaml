@@ -30,6 +30,14 @@ builds:
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Version={{.Version}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Commit={{.ShortCommit}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Date={{.Date}}
+  # Licensing (controlplane/license.go) is off in these builds until the
+  # account service and the production signing key exist. To turn it on,
+  # add to the controlplane build's ldflags below:
+  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.Enforce=true
+  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.PublicKey={{ .Env.HACO_LICENSE_PUBLIC_KEY }}
+  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.AccountURL=https://<account domain>
+  # and set HACO_LICENSE_PUBLIC_KEY (from haco-license keygen) in the release
+  # workflow. Never ship Enforce=true with the default (test) public key.
   - id: controlplane
     main: ./cmd/controlplane
     binary: controlplane

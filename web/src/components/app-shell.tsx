@@ -2,8 +2,9 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, Cable, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Upload, X, type LucideIcon } from 'lucide-react'
+import { Activity, BadgeCheck, Cable, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Upload, X, type LucideIcon } from 'lucide-react'
 import { ErrorBoundary } from '@/components/error-boundary'
+import { LicenseBanner } from '@/components/license-banner'
 import { NotificationBell } from '@/components/notification-bell'
 import { api } from '@/lib/api'
 import { crumbsFor } from '@/lib/crumbs'
@@ -37,6 +38,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/forwards', label: 'Port forwards', icon: Cable },
       { to: '/events', label: 'Events', icon: Activity },
+      { to: '/license', label: 'License', icon: BadgeCheck },
     ],
   },
 ]
@@ -254,6 +256,7 @@ export function AppShell() {
               <NotificationBell />
             </div>
           </header>
+          <LicenseBanner />
           {/* A block box, so pages that centre themselves with mx-auto keep their full width. */}
           <div className="w-full flex-1">
             <ErrorBoundary resetKey={pathname}>
