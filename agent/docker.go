@@ -127,6 +127,11 @@ func ExtractTar(dst string, r io.Reader) error {
 			return fmt.Errorf("read tar entry: %w", err)
 		}
 		path := filepath.Join(dst, hdr.Name)
+		if path == filepath.Clean(dst) {
+			// The archive's root entry ("./" from `tar -C dir .`): dst
+			// already exists, so there is nothing to create.
+			continue
+		}
 		if !strings.HasPrefix(path, filepath.Clean(dst)+string(os.PathSeparator)) {
 			return fmt.Errorf("tar entry %q escapes destination directory", hdr.Name)
 		}

@@ -192,6 +192,34 @@ func TestExtractTarRoundTripsDirectoryContent(t *testing.T) {
 	}
 }
 
+// TestExtractTarAcceptsRootEntry: `tar -C dir .` writes a "./" entry for
+// dir itself first; it is the destination, not an escape.
+func TestExtractTarAcceptsRootEntry(t *testing.T) {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	for _, name := range []string{"./", "."} {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Typeflag: tar.TypeDir, Mode: 0o755}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tw.WriteHeader(&tar.Header{Name: "./dump.rdb", Mode: 0o644, Size: 3}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tw.Write([]byte("rdb")); err != nil {
+		t.Fatal(err)
+	}
+	if err := tw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "data")
+	if err := ExtractTar(dst, &buf); err != nil {
+		t.Fatalf("ExtractTar: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dst, "dump.rdb")); err != nil || string(got) != "rdb" {
+		t.Fatalf("dump.rdb = %q, %v", got, err)
+	}
+}
+
 // TestExtractTarRejectsPathEscape covers the path-traversal guard: a
 // malicious or corrupt tar entry trying to write outside dst must be
 // rejected, not silently written there.
