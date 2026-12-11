@@ -182,7 +182,7 @@ export function NodePage() {
           <span className="text-[13px] text-muted-foreground">
             Only the name shown changes. The node ID <span className={mono}>{node.id}</span> belongs to the machine and stays, so pins and data are untouched. Leave empty to show the ID.
           </span>
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={64} placeholder={node.id} className="min-h-11 rounded-md border border-zinc-300 bg-card px-3" autoFocus />
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={64} placeholder={node.id} className="min-h-9 rounded-md border border-zinc-300 bg-card px-3" autoFocus />
         </label>
       </ConfirmDialog>
       <ConfirmDialog open={dialog === 'images'} onOpenChange={(o) => !o && close()} title={`Delete ${picked.size} ${picked.size === 1 ? 'image' : 'images'} from ${node.name}?`} confirmLabel="Delete images" pending={removeImages.isPending} error={removeImages.error?.message ?? null} onConfirm={() => removeImages.mutate([...picked])}>
@@ -275,7 +275,7 @@ export function NodePage() {
                         autoCapitalize="off"
                         onChange={(e) => setSsh({ ...ssh, [field]: e.target.value })}
                         aria-invalid={field === 'target' && !!sshTargetError(ssh.target)}
-                        className={cn(`${mono} min-h-11 rounded-md border bg-card px-3 text-sm`, field === 'target' && sshTargetError(ssh.target) ? 'border-bad' : 'border-zinc-300')}
+                        className={cn(`${mono} min-h-9 rounded-md border bg-card px-3 text-sm`, field === 'target' && sshTargetError(ssh.target) ? 'border-bad' : 'border-zinc-300')}
                       />
                     </label>
                   ))}

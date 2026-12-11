@@ -37,7 +37,7 @@ export function ServiceList({ label, items, selected, mode, onChange }: Props) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search services"
         aria-label={`Search ${label}`}
-        className="min-h-11 rounded-md border border-zinc-300 bg-card px-3 text-sm"
+        className="min-h-9 rounded-md border border-zinc-300 bg-card px-3 text-sm"
       />
       <div role={mode === 'single' ? 'radiogroup' : 'group'} aria-label={label} className="grid max-h-64 grid-cols-[repeat(auto-fill,minmax(220px,1fr))] overflow-y-auto rounded-lg border border-border">
         {shown.map((item) => {

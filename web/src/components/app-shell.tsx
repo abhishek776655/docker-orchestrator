@@ -157,8 +157,9 @@ function Breadcrumbs() {
       <ol className="m-0 flex min-w-0 list-none items-center gap-1.5 p-0 text-sm text-muted-foreground">
         {crumbs.map((c, i) => (
           <Fragment key={`${c.label}-${i}`}>
-            {i > 0 && <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />}
-            <li className={cn('min-w-0', i < crumbs.length - 1 && 'max-sm:hidden')}>
+            {/* On a phone only the parent and the current page fit. */}
+            {i > 0 && <ChevronRight className={cn('size-3.5 shrink-0', i < crumbs.length - 1 && 'max-sm:hidden')} aria-hidden="true" />}
+            <li className={cn('min-w-0', i < crumbs.length - 2 && 'max-sm:hidden')}>
               {c.to ? (
                 <Link to={c.to} className={cn('block truncate hover:text-foreground', c.mono && 'font-mono text-[13px]')}>
                   {c.label}
@@ -229,7 +230,8 @@ export function AppShell() {
       </DialogPrimitive.Root>
 
       <div className="flex min-w-0 flex-1 flex-col md:py-2 md:pr-2">
-        <div id="app-scroll" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto bg-background md:rounded-xl md:border md:border-border md:shadow-sm">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background md:rounded-xl md:border md:border-border md:shadow-panel">
+        <div id="app-scroll" className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
           <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 bg-background/95 px-4 backdrop-blur md:rounded-t-xl md:px-6">
             <button
               type="button"
@@ -252,6 +254,9 @@ export function AppShell() {
               <Outlet />
             </ErrorBoundary>
           </div>
+        </div>
+        {/* Docked panels (the shell) render here, under the page, like an editor's bottom panel. */}
+        <div id="app-bottom-dock" className="shrink-0 empty:hidden" />
         </div>
       </div>
     </div>

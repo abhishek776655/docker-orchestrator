@@ -15,6 +15,24 @@
   --color-muted-foreground: #63636b;
   --color-primary: #18181b;
   --color-primary-foreground: #fafafa;
+  --color-primary-hover: #2e2e33;
+  --color-primary-active: #000000;
+  --color-input: #d9d9de;
+  --color-ring: #3b6fd4;
+  --color-accent: #f4f4f5;
+  --color-accent-foreground: #18181b;
+
+  /* Radius and elevation from DataChannel V3: fixed radii, flat controls,
+     soft layered shadows for surfaces and floating panels. */
+  --radius-sm: 8px;
+  --radius-md: 9px;
+  --radius-lg: 10px; /* inner boxes and banners; cards use xl */
+  --radius-xl: 14px;
+  --shadow-xs: 0 1px 2px #22252b0a;
+  --shadow-surface: 0 0 0 1px #22252b08, 0 1px 3px #22252b0d, 0 4px 12px -2px #22252b0d;
+  --shadow-surface-hover: 0 0 0 1px #22252b0a, 0 2px 6px #22252b0f, 0 8px 20px -4px #22252b14;
+  --shadow-panel: 0 0 0 1px #22252b05, 0 2px 12px #22252b0b;
+  --shadow-popover: 0 0 0 1px #22252b0a, 0 8px 24px -4px #22252b1f, 0 2px 6px #22252b0f;
 
   --color-ok: #0b6b5d;
   --color-ok-soft: #dcefea;

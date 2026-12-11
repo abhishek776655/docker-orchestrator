@@ -76,7 +76,7 @@ export function NotificationBell() {
         onClick={toggle}
         aria-expanded={open}
         aria-label={count ? `Notifications, ${count} new` : 'Notifications'}
-        className="relative flex size-11 items-center justify-center rounded-lg border border-border bg-card text-zinc-700 hover:bg-muted"
+        className="relative flex size-9 items-center justify-center rounded-md border border-input bg-card shadow-xs text-zinc-700 hover:bg-muted"
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {count > 0 && (
@@ -86,7 +86,7 @@ export function NotificationBell() {
         )}
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-2 w-[min(380px,calc(100vw-32px))] overflow-hidden rounded-lg border border-border bg-card shadow-lg">
+        <div className="absolute right-0 top-full z-30 mt-2 w-[min(380px,calc(100vw-32px))] overflow-hidden rounded-[10px] shadow-popover border border-border bg-card">
           <div className="border-b border-border px-4 py-2.5 text-sm font-semibold">Recent problems</div>
           <ul className="m-0 max-h-[360px] list-none overflow-y-auto p-0">
             {recent.map((e) => (

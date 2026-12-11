@@ -178,7 +178,7 @@ export function ProjectPage() {
                   <select
                     value={project.revision}
                     onChange={(e) => setRevision(e.target.value)}
-                    className="min-h-11 rounded-md border border-zinc-300 bg-card px-2 font-mono text-foreground"
+                    className="min-h-9 rounded-md border border-zinc-300 bg-card px-2 font-mono text-foreground"
                   >
                     {project.revisions.map((r) => (
                       <option key={r} value={r}>

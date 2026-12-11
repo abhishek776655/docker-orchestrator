@@ -62,7 +62,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search services, images or nodes"
           aria-label="Search the plan"
-          className="min-h-11 min-w-0 flex-[1_1_260px] rounded-md border border-zinc-300 bg-card px-3"
+          className="min-h-9 min-w-0 flex-[1_1_260px] rounded-md border border-zinc-300 bg-card px-3"
         />
         <div role="group" aria-label="Filter the plan" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
@@ -72,7 +72,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
               className={cn(
-                'min-h-11 rounded-full border px-3.5 text-[13px] font-medium',
+                'min-h-9 rounded-full border px-3.5 text-[13px] font-medium',
                 filter === f.id ? 'border-primary bg-primary text-primary-foreground' : 'border-zinc-300 bg-card text-zinc-700 hover:bg-muted',
               )}
             >
@@ -161,7 +161,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                           {s.deps.length ? s.deps.map((d) => `${d.name} (${d.healthy ? 'healthy' : 'started'})`).join(', ') : 'Nothing. It starts first.'}
                         </span>
                         {s.changed && !locked && (
-                          <Button type="button" variant="outline" className="min-h-11 text-[13px]" onClick={() => onReset(s.name)}>
+                          <Button type="button" variant="outline" size="sm" onClick={() => onReset(s.name)}>
                             Reset to the scheduler's choice
                           </Button>
                         )}
@@ -198,7 +198,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                             </span>
                             <span className="text-right">
                               {canChange && c.inUse && (
-                                <Button type="button" variant="outline" className="min-h-11 px-3 text-[13px]" disabled>
+                                <Button type="button" variant="outline" size="sm" disabled>
                                   In use
                                 </Button>
                               )}
@@ -206,7 +206,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                                 <Button
                                   type="button"
                                   variant="outline"
-                                  className={cn('min-h-11 px-3 text-[13px]', (c.rejectedBy === 'scheduler' || c.rejectedBy === 'volume') && 'text-warn-fg')}
+                                  className={cn('min-h-9 px-3 text-[13px]', (c.rejectedBy === 'scheduler' || c.rejectedBy === 'volume') && 'text-warn-fg')}
                                   title={c.rejectedBy === 'scheduler' || c.rejectedBy === 'volume' ? `Rejected: ${c.detail}. Place it here anyway; it may fail or start without its data.` : undefined}
                                   onClick={() => onUse(s.name, c.node, c.rejectedBy === 'scheduler' || c.rejectedBy === 'volume')}
                                 >

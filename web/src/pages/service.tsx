@@ -9,6 +9,8 @@ import { loadComposeSource } from '@/lib/compose-source'
 import { dependencyClosure } from '@/lib/deploy-config'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { ChevronDown, Play, SquareTerminal } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { api, type ApiNode } from '@/lib/api'
 import { sinceLabel, statusTone } from '@/lib/cluster'
@@ -20,7 +22,7 @@ import { deriveService, lifecycle, type LifecycleStep } from '@/lib/service'
 import { cn } from '@/lib/utils'
 
 // The terminal library is large and only needed once someone opens a shell.
-const ShellDialog = lazy(() => import('@/components/service/shell-dialog').then((m) => ({ default: m.ShellDialog })))
+const ShellPanel = lazy(() => import('@/components/service/shell-panel').then((m) => ({ default: m.ShellPanel })))
 
 const MARK: Record<LifecycleStep['state'], { mark: string; cls: string }> = {
   done: { mark: '✓', cls: 'bg-ok-soft text-ok-fg' },
@@ -203,6 +205,7 @@ export function ServicePage() {
 
   const stopped = detail.desired === 'stopped'
   const stoppedHere = detail.status === 'stopped' || detail.status === 'failed'
+  const canStart = detail.status === 'stopped' || detail.status === 'failed'
   // The service's home page from outside: its node's address and first published port.
   const address = detail.instances[0]?.Address ?? nodesAddress(nodesQ.data ?? [], detail.node)
   const homeUrl = address && detail.ports[0] ? `http://${address}:${detail.ports[0].host}/` : ''
@@ -225,7 +228,7 @@ export function ServicePage() {
             {detail.revisions.length > 1 && (
               <label className="flex flex-col gap-1 text-xs text-muted-foreground">
                 Revision
-                <select value={detail.revision} onChange={(e) => setRevision(e.target.value)} className={`${mono} min-h-11 rounded-md border border-zinc-300 bg-card px-3 text-sm text-foreground`}>
+                <select value={detail.revision} onChange={(e) => setRevision(e.target.value)} className={`${mono} min-h-9 rounded-md border border-zinc-300 bg-card px-3 text-sm text-foreground`}>
                   {detail.revisions.map((r) => (
                     <option key={r.revision} value={r.revision}>
                       {r.revision}{r.stopped ? ' · stopped' : ''}
@@ -234,19 +237,60 @@ export function ServicePage() {
                 </select>
               </label>
             )}
-            <Button variant="outline" disabled={!saved} title={saved ? 'Rebuild its image from the Compose file on disk, without the cache' : 'No saved Compose file in this browser'} onClick={() => { rebuild.reset(); setConfirm('rebuild') }}>Rebuild</Button>
-            {detail.status === 'stopped' || detail.status === 'failed' ? (
-              <Button onClick={() => { runAction.reset(); setConfirm('start') }}>Start</Button>
+            {canStart ? (
+              <Button onClick={() => { runAction.reset(); setConfirm('start') }}>
+                <Play aria-hidden="true" /> Start
+              </Button>
             ) : (
-              <>
-                <Button variant="outline" onClick={() => { runAction.reset(); setConfirm('restart') }}>Restart</Button>
-                <Button variant="outline" disabled={!canMove} title={canMove ? 'Run it on another node' : 'It must be running to move'} onClick={() => setMoving(true)}>Move to node…</Button>
-                <Button variant="outline" disabled={!canReach} title={canReach ? 'A terminal inside the container' : 'It must be running to open a shell'} onClick={() => setShell(true)}>Open shell</Button>
-                <Button variant="outline" disabled={!canReach} title={canReach ? 'Reach a port of it from your machine' : 'It must be running to forward a port'} onClick={() => setForwarding(true)}>Forward port…</Button>
-              </>
+              <Button variant="outline" disabled={!canReach} title={canReach ? 'A terminal inside the container, docked under the page' : 'It must be running to open a shell'} onClick={() => setShell(true)}>
+                <SquareTerminal aria-hidden="true" /> Open shell
+              </Button>
             )}
-            <Button variant="outline" disabled={stopped} onClick={() => { stop.reset(); setConfirm('stop') }}>Stop</Button>
-            <Button variant="outline" className="text-bad-fg" title="Delete this revision's record and container. Other revisions are not touched." onClick={() => { remove.reset(); setConfirm('remove') }}>Remove revision</Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="gap-1.5">
+                  Actions
+                  <ChevronDown aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Run</DropdownMenuLabel>
+                {canStart ? (
+                  <DropdownMenuItem onSelect={() => { runAction.reset(); setConfirm('start') }}>
+                    <span className="font-medium">Start</span>
+                    <span className="text-[13px] text-muted-foreground">Starts again on the node it last ran on</span>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onSelect={() => { runAction.reset(); setConfirm('restart') }}>
+                    <span className="font-medium">Restart</span>
+                    <span className="text-[13px] text-muted-foreground">Recreates the container where it runs</span>
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem disabled={stopped} onSelect={() => { stop.reset(); setConfirm('stop') }}>
+                  <span className="font-medium">Stop</span>
+                  <span className="text-[13px] text-muted-foreground">Keeps its record as stopped; Start brings it back</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!saved} onSelect={() => { rebuild.reset(); setConfirm('rebuild') }}>
+                  <span className="font-medium">Rebuild</span>
+                  <span className="text-[13px] text-muted-foreground">{saved ? 'From the Compose file on disk, without the cache' : 'Needs the saved Compose file in this browser'}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel>Reach</DropdownMenuLabel>
+                <DropdownMenuItem disabled={!canMove} onSelect={() => setMoving(true)}>
+                  <span className="font-medium">Move to node…</span>
+                  <span className="text-[13px] text-muted-foreground">{canMove ? 'Run it on another node' : 'It must be running to move'}</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem disabled={!canReach} onSelect={() => setForwarding(true)}>
+                  <span className="font-medium">Forward port…</span>
+                  <span className="text-[13px] text-muted-foreground">{canReach ? 'Reach a port of it from your machine' : 'It must be running to forward a port'}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem danger onSelect={() => { remove.reset(); setConfirm('remove') }}>
+                  <span className="font-medium">Remove revision</span>
+                  <span className="text-[13px] text-muted-foreground">Deletes this revision's record and container; others stay</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
         <p className="m-0 text-[13px] text-muted-foreground">
@@ -271,7 +315,7 @@ export function ServicePage() {
       />
       {shell && (
         <Suspense fallback={null}>
-          <ShellDialog project={name} service={service} revision={detail.revision} node={detail.node} open={shell} onOpenChange={setShell} />
+          <ShellPanel project={name} service={service} revision={detail.revision} node={detail.node} open={shell} onOpenChange={setShell} />
         </Suspense>
       )}
       <ForwardDialog project={name} service={service} ports={detail.forwardPorts} open={forwarding} onOpenChange={setForwarding} />
@@ -305,7 +349,7 @@ export function ServicePage() {
         <div className="flex flex-col gap-3 text-foreground">
           <label className="flex flex-col gap-1.5 text-[13px]">
             <span className="text-muted-foreground">On node</span>
-            <select value={volumeNode} onChange={(e) => setVolumeNode(e.target.value)} className="min-h-11 rounded-md border border-zinc-300 bg-card px-2 font-mono text-sm">
+            <select value={volumeNode} onChange={(e) => setVolumeNode(e.target.value)} className="min-h-9 rounded-md border border-zinc-300 bg-card px-2 font-mono text-sm">
               {(nodesQ.data ?? []).map((n) => (
                 <option key={n.ID} value={n.ID}>
                   {n.DisplayName || n.ID}{n.ID === detail.dataNode ? ' · holds its data' : ''}{n.ID === detail.node ? ' · runs it' : ''}

@@ -70,7 +70,7 @@ function Browser({ start, machine, mode, onPick, onCancel }: { start: string; ma
           placeholder="/Users/you/projects"
           spellCheck={false}
           aria-label="Folder path"
-          className="min-h-11 min-w-0 flex-1 rounded-md border border-zinc-300 bg-card px-3 font-mono text-sm"
+          className="min-h-9 min-w-0 flex-1 rounded-md border border-zinc-300 bg-card px-3 font-mono text-sm"
         />
         <Button type="submit" variant="outline">Go</Button>
       </form>

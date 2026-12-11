@@ -56,7 +56,7 @@ export function EventsPage() {
             onChange={(e) => { setQuery(e.target.value); reset() }}
             placeholder="Search workloads, nodes or messages"
             aria-label="Search events"
-            className="min-h-11 min-w-0 flex-[1_1_260px] rounded-md border border-zinc-300 bg-card px-3"
+            className="min-h-9 min-w-0 flex-[1_1_260px] rounded-md border border-zinc-300 bg-card px-3"
           />
           <div role="group" aria-label="Filter events" className="flex flex-wrap gap-1.5">
             {FILTERS.map((f) => (
@@ -65,7 +65,7 @@ export function EventsPage() {
                 type="button"
                 aria-pressed={filter === f.id}
                 onClick={() => { setFilter(f.id); reset() }}
-                className={cn('min-h-11 rounded-full border px-3.5 text-[13px] font-medium', filter === f.id ? 'border-primary bg-primary text-primary-foreground' : 'border-zinc-300 bg-card text-zinc-700 hover:bg-muted')}
+                className={cn('min-h-9 rounded-full border px-3.5 text-[13px] font-medium', filter === f.id ? 'border-primary bg-primary text-primary-foreground' : 'border-zinc-300 bg-card text-zinc-700 hover:bg-muted')}
               >
                 {f.label} <span className="font-mono opacity-80">{all.filter((e) => f.id === 'all' || eventTone(e) === f.id).length}</span>
               </button>

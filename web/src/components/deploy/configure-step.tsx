@@ -20,7 +20,7 @@ interface Props {
 }
 
 const inputClass = (invalid: boolean) =>
-  cn('min-h-11 rounded-md border bg-card px-3 font-mono text-sm', invalid ? 'border-bad' : 'border-zinc-300')
+  cn('min-h-9 rounded-md border bg-card px-3 font-mono text-sm', invalid ? 'border-bad' : 'border-zinc-300')
 
 function PresetButton({ children, onClick }: { children: string; onClick: () => void }) {
   return (

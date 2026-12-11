@@ -152,11 +152,11 @@ export function AddServiceDialog({ project, saved, workloads, open, onOpenChange
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={`Search ${addable.length} ${addable.length === 1 ? 'service' : 'services'}`}
                   aria-label="Search services to add"
-                  className="min-h-11 w-full rounded-md border border-border bg-background pl-9 pr-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ok"
+                  className="min-h-9 w-full rounded-md border border-border bg-background pl-9 pr-3 text-[13px] outline-none focus-visible:ring-2 focus-visible:ring-ok"
                 />
               </div>
               {picked.length > 0 && (
-                <button type="button" onClick={() => { add.reset(); setPicked([]) }} className="min-h-11 whitespace-nowrap px-2 text-[13px] text-muted-foreground underline">
+                <button type="button" onClick={() => { add.reset(); setPicked([]) }} className="min-h-9 whitespace-nowrap px-2 text-[13px] text-muted-foreground underline">
                   Clear {picked.length} selected
                 </button>
               )}

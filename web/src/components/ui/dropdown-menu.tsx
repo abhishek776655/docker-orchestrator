@@ -11,7 +11,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Com
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
-        className={cn('z-50 min-w-64 overflow-hidden rounded-lg border border-border bg-card p-1 text-foreground shadow-lg', className)}
+        className={cn('z-50 min-w-64 overflow-hidden rounded-[10px] border border-border bg-card p-1 text-foreground shadow-popover', className)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
@@ -22,7 +22,7 @@ export function DropdownMenuItem({ className, danger, ...props }: ComponentProps
   return (
     <DropdownMenuPrimitive.Item
       className={cn(
-        'flex min-h-11 cursor-pointer select-none flex-col justify-center gap-0.5 rounded-md px-3 py-1.5 text-sm outline-none',
+        'flex min-h-9 cursor-pointer select-none flex-col justify-center gap-0.5 rounded-md px-3 py-1.5 text-sm outline-none',
         'data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         danger && 'text-bad-fg',
         className,
