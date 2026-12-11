@@ -4,12 +4,12 @@ export interface GraphItem {
   deps: { name: string; healthy: boolean }[]
 }
 
-export const NODE_W = 168
+export const NODE_W = 196
 export const NODE_H = 60
 const GAP_X = 96
 const PITCH = 88 // node height plus a 28px corridor between rows
-const PAD_X = 40
-const PAD_Y = 52
+const PAD_X = 32
+const PAD_Y = 64
 
 export type Point = [number, number]
 

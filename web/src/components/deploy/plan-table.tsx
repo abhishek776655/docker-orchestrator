@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
 import { requestLabel, type LiveState, type PlanService } from '@/lib/plan'
 import { cn } from '@/lib/utils'
 
-const COLS = '56px 130px minmax(120px, 1fr) 130px 170px 230px 110px 44px'
+const COLS = '56px minmax(120px, 160px) minmax(120px, 1fr) 140px 170px 260px 104px 44px'
 
 const STATE_TONE: Record<LiveState, Tone> = { ready: 'ok', progress: 'warn', failed: 'bad', waiting: 'off', stopped: 'off', planned: 'off' }
 const STATE_LABEL: Record<LiveState, string> = { ready: 'ready', progress: 'starting', failed: 'failed', waiting: 'waiting', stopped: 'stopped', planned: 'planned' }
@@ -44,7 +44,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
   const [open, setOpen] = useState<Set<string>>(new Set())
   const q = query.trim().toLowerCase()
   const active = FILTERS.find((f) => f.id === filter)!
-  const rows = services.filter((s) => active.test(s) && (!q || `${s.name} ${s.source} ${s.node}`.toLowerCase().includes(q)))
+  const rows = [...services].sort((a, b) => a.stage - b.stage || a.name.localeCompare(b.name)).filter((s) => active.test(s) && (!q || `${s.name} ${s.source} ${s.node}`.toLowerCase().includes(q)))
 
   const toggle = (name: string) =>
     setOpen((cur) => {
@@ -83,8 +83,8 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
       </div>
 
       <div className="overflow-x-auto">
-        <div role="table" aria-label="Deployment plan" className="min-w-[1040px]">
-          <div role="row" className="grid min-h-10 items-center border-b border-border bg-background px-4 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: COLS }}>
+        <div role="table" aria-label="Deployment plan" className="min-w-[1080px]">
+          <div role="row" className="grid min-h-10 items-center gap-x-3 border-b border-border bg-background px-4 text-xs font-medium text-muted-foreground" style={{ gridTemplateColumns: COLS }}>
             {['Stage', 'Service', 'Source', 'Requests', 'Constraints', 'Placed on', 'Status', ''].map((h, i) => (
               <span key={i} role="columnheader">
                 {h}
@@ -99,14 +99,18 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
               const canChange = !s.kept && !locked
               return (
                 <div key={s.name} className="border-b border-muted">
-                  <div role="row" className="grid min-h-[52px] items-center px-4" style={{ gridTemplateColumns: COLS }}>
+                  <div role="row" className="grid min-h-[60px] items-center gap-x-3 px-4 py-2.5" style={{ gridTemplateColumns: COLS }}>
                     <span>
                       <span className="rounded bg-muted px-2 py-0.5 font-mono text-xs text-zinc-700">S{s.stage + 1}</span>
                     </span>
                     <span className="truncate font-mono font-medium">{s.name}</span>
-                    <span className="truncate pr-3 font-mono text-xs text-muted-foreground">{s.source}</span>
-                    <span className="font-mono text-xs">{requestLabel(s)}</span>
-                    <span className="flex flex-wrap gap-1 pr-2">
+                    <span className="truncate font-mono text-xs text-muted-foreground" title={s.source}>{s.source}</span>
+                    <span className="flex flex-col font-mono text-xs leading-5">
+                      {requestLabel(s).split(' · ').map((part, i) => (
+                        <span key={part} className={cn(i > 0 && 'text-muted-foreground')}>{part}</span>
+                      ))}
+                    </span>
+                    <span className="flex flex-wrap gap-1">
                       {s.gpu && <Chip tone="info">GPU</Chip>}
                       {s.pinnedTo && <Chip>{`pinned ${s.pinnedTo}`}</Chip>}
                       {s.build && <Chip tone="warn">build</Chip>}
@@ -115,17 +119,25 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                       ))}
                       {s.kept && <Chip tone="info">on host</Chip>}
                     </span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 pr-2 text-[13px]">
-                      <span className="font-mono font-medium">{s.node || 'unplaced'}</span>
-                      {s.score !== null && <span className="font-mono text-xs text-muted-foreground">{s.score.toFixed(2)}</span>}
-                      {s.changed && <Chip tone="info">changed</Chip>}
-                      {s.forced && <Chip tone="warn">forced</Chip>}
-                      {!s.forced && s.candidates.some((c) => c.inUse && c.warning) && <Chip tone="warn">empty volume</Chip>}
-                      {canChange && (
-                        <button type="button" onClick={() => toggle(s.name)} className="min-h-11 px-1.5 text-[13px] font-medium text-ok underline">
-                          Change
-                        </button>
-                      )}
+                    <span className="flex min-w-0 flex-col gap-1 text-[13px]">
+                      <span className="truncate font-mono font-medium leading-5" title={s.node || undefined}>
+                        {s.node || 'unplaced'}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        {s.score !== null && <span className="font-mono text-xs text-muted-foreground">score {s.score.toFixed(2)}</span>}
+                        {s.changed && <Chip tone="info">changed</Chip>}
+                        {s.forced && <Chip tone="warn">forced</Chip>}
+                        {!s.forced && s.candidates.some((c) => c.inUse && c.warning) && <Chip tone="warn">empty volume</Chip>}
+                        {canChange && (
+                          <button
+                            type="button"
+                            onClick={() => toggle(s.name)}
+                            className="-my-2 inline-flex min-h-9 items-center text-xs font-medium text-ok underline underline-offset-2"
+                          >
+                            Change
+                          </button>
+                        )}
+                      </span>
                     </span>
                     <span>
                       <Badge tone={STATE_TONE[state]}>{STATE_LABEL[state]}</Badge>
@@ -142,7 +154,7 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                   </div>
 
                   {isOpen && (
-                    <div className="flex flex-col gap-2.5 bg-background px-4 pb-4 pl-20 pt-1">
+                    <div className="flex flex-col gap-3 border-t border-muted bg-background px-4 pb-4 pl-[84px] pt-3">
                       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px]">
                         <span>
                           <span className="text-muted-foreground">Waits for:</span>{' '}
@@ -167,12 +179,12 @@ export function PlanTable({ services, states, locked, onUse, onReset }: Props) {
                             key={c.node}
                             role="row"
                             className={cn(
-                              'grid min-h-12 items-center gap-2 border-b border-muted px-3 py-1 text-[13px]',
+                              'grid min-h-12 items-center gap-3 border-b border-muted px-3 py-2 text-[13px] last:border-b-0',
                               c.isPick && 'bg-ok-soft/40 shadow-[inset_3px_0_0_var(--color-ok)]',
                             )}
-                            style={{ gridTemplateColumns: '130px 110px 60px 1fr 110px' }}
+                            style={{ gridTemplateColumns: 'minmax(140px, 220px) 96px 48px 1fr 112px' }}
                           >
-                            <span className="truncate font-mono">{c.node}</span>
+                            <span className="truncate font-mono" title={c.node}>{c.node}</span>
                             <span>
                               <Badge tone={c.outcome === 'selected' ? 'ok' : 'bad'} className="text-[11px]">
                                 {c.outcome}

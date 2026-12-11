@@ -67,7 +67,7 @@ export function DependencyGraph({ nodes }: { nodes: GraphNodeInfo[] }) {
             })}
           </svg>
           {layout.labels.map((l) => (
-            <div key={l.text} className="absolute top-2.5 text-xs font-medium uppercase tracking-wider text-muted-foreground" style={{ left: l.left }}>
+            <div key={l.text} className="absolute top-4 text-xs font-medium uppercase tracking-wider text-muted-foreground" style={{ left: l.left }}>
               {l.text}
             </div>
           ))}
@@ -86,15 +86,23 @@ export function DependencyGraph({ nodes }: { nodes: GraphNodeInfo[] }) {
                 onBlur={() => setHover(null)}
                 onClick={() => setPinned(pinned === n.name ? null : n.name)}
                 className={cn(
-                  'absolute flex items-center rounded-[10px] border bg-card px-3 py-2 text-left transition-opacity',
+                  'absolute flex items-center overflow-hidden rounded-[10px] border bg-card px-3 py-2 text-left shadow-sm transition-opacity',
                   failed ? 'border-bad' : onPath(n.name) ? 'border-primary' : 'border-border',
                   n.name === target && 'ring-[3px] ring-primary/20',
                 )}
                 style={{ left: pos.left, top: pos.top, width: NODE_W, height: NODE_H, opacity: !target || onPath(n.name) ? 1 : 0.35 }}
               >
-                <span className="min-w-0 leading-[22px]">
-                  <span className="block truncate font-mono text-[13px] font-medium">{n.name}</span>
-                  <span className={cn('inline-block rounded-full text-[11px] font-medium', n.state === 'planned' ? 'px-0' : 'px-2 py-0.5', PILL[n.state])}>{n.line}</span>
+                <span className="flex w-full min-w-0 flex-col gap-1">
+                  <span className="block truncate font-mono text-[13px] font-medium leading-5">{n.name}</span>
+                  <span
+                    className={cn(
+                      'max-w-full self-start truncate rounded-full text-[11px] font-medium leading-4',
+                      n.state === 'planned' ? 'px-0' : 'px-2 py-0.5',
+                      PILL[n.state],
+                    )}
+                  >
+                    {n.line}
+                  </span>
                 </span>
               </button>
             )
