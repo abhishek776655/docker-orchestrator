@@ -187,10 +187,12 @@ func runExec(ctx context.Context, rwc io.ReadWriteCloser, sess execSession) {
 	_ = send(tunnel.FrameExit, []byte(strconv.Itoa(code)))
 }
 
+const directDialTimeout = 1500 * time.Millisecond
+
 // directDial tries to reach ip:port from this process (works on Linux, where
 // container addresses are routable; not through Docker Desktop's VM).
 func directDial(ctx context.Context, ip string, port int) (net.Conn, error) {
-	d := net.Dialer{Timeout: 1500 * time.Millisecond}
+	d := net.Dialer{Timeout: directDialTimeout}
 	return d.DialContext(ctx, "tcp", net.JoinHostPort(ip, strconv.Itoa(port)))
 }
 

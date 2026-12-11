@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/docker/docker/api/types"
@@ -47,6 +48,12 @@ type Docker struct {
 	cli     *client.Client
 	nodeID  string // scopes managed-container labels/filters (see ManagedContainers)
 	dataDir string // root for node-local persistent volumes (SRS §10)
+
+	// noDirectDial is set once a connection straight to a container's
+	// address has failed for want of a route (Docker Desktop, where
+	// containers sit in a VM), so later forwards go straight to the helper
+	// container instead of waiting out the direct dial's timeout each time.
+	noDirectDial atomic.Bool
 }
 
 // NewDocker builds a Docker client. nodeID scopes every container this

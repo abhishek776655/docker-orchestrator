@@ -196,3 +196,30 @@ func TestForwardFallsBackToAFreePort(t *testing.T) {
 		t.Fatalf("start = %s %+v (taken %d)", resp.Status, f, port)
 	}
 }
+
+// When the service closes the connection (an HTTP server ending an idle
+// keep-alive, say), the agent's side of the session ends, and the local
+// client must be told at once. Otherwise a browser reuses the connection and
+// waits forever for an answer that cannot come.
+func TestForwardPassesTheServiceClosingOnToTheClient(t *testing.T) {
+	_, srv := forwardServer(t)
+	_, f := startForward(t, srv, `{"project":"demo","service":"api","port":5432,"local_port":`+freePort(t)+`}`, "")
+
+	go fakeAgentEcho(t, srv, 5432) // closes its side after one answer
+	c, err := net.DialTimeout("tcp", f.Address, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(5 * time.Second))
+	if _, err := c.Write([]byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	buf := make([]byte, 64)
+	if n, err := io.ReadAtLeast(c, buf, 4); err != nil || string(buf[:n]) != "PING" {
+		t.Fatalf("read %q, %v", buf[:n], err)
+	}
+	if _, err := c.Read(buf); err != io.EOF {
+		t.Fatalf("after the agent closed its side: read err = %v, want io.EOF", err)
+	}
+}

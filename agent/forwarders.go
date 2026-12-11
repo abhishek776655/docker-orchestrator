@@ -46,6 +46,57 @@ func forwarderImage() string {
 	return "busybox:1.36"
 }
 
+// relayScript carries one TCP connection between its stdin/stdout and
+// $1:$2, and ends the whole connection as soon as either side does. Run with
+// `sh -c relayScript sh host port` (the helper container for port-forwards on
+// Docker Desktop) or `nc -ll -e setsid sh relay.sh host port` (a forwarder,
+// once per caller).
+//
+// Plain `nc host port` will not do: BusyBox's nc keeps running after the
+// server closes the connection as long as its stdin is still open, so the
+// caller is never told. A browser or an HTTP client pool then reuses a
+// keep-alive connection the server already closed and waits forever.
+//
+// Here nc only connects, and -e hands the socket to a shell that copies each
+// way. nc -e closes every other descriptor, so that shell reaches the
+// caller's side through named pipes. Stdin is first kept on fd 3, since a
+// background job in a non-interactive shell gets /dev/null as its stdin.
+//
+// The copies use dd, not cat: BusyBox's cat copies with sendfile(), which
+// from a socket holds the bytes until a large chunk fills or the sender
+// closes, so a request would reach the server only once the caller hung up.
+// dd passes on each read at once.
+//
+// A direction writes a line to "x" once its source has ended and it has
+// passed on everything it was given: server to caller when the outer copy
+// ends, caller to server when the inner one does. nc writes one if it cannot
+// connect at all. The first line ends the connection; there is no
+// half-close, since a shell cannot shut down one direction of a socket that
+// other processes hold. `kill 0` signals the script's whole process group,
+// the script itself excepted. That group is the connection's own because
+// setsid starts it (a forwarder) or the script is the container's first
+// process (a helper). The wait for that line repeats until one arrives:
+// opening "x" blocks, and ash's SIGCHLD handler interrupts it (EINTR) when
+// a background copy exits, which would otherwise end the connection while
+// the other copy is still passing on the last bytes.
+//
+// The pipes live in a directory named after the script's PID and are reused,
+// not removed, so a long-lived forwarder keeps at most one set per PID.
+const relayScript = `exec 3<&0
+d=/tmp/haco-relay.$$
+mkdir -p "$d" || exit 1
+for f in i o x; do [ -p "$d/$f" ] || mkfifo "$d/$f" || exit 1; done
+export d
+{ dd bs=65536 <"$d/o" 2>/dev/null; echo >"$d/x"; } &
+dd bs=65536 <&3 >"$d/i" 2>/dev/null &
+{ nc "$1" "$2" -e sh -c '{ dd bs=65536 <"$d/i" 2>/dev/null; echo >"$d/x"; } & dd bs=65536 >"$d/o" 2>/dev/null' || echo >"$d/x"; } &
+until read _ 2>/dev/null <"$d/x"; do :; done
+trap '' TERM
+kill 0`
+
+// relayScriptPath is where a forwarder container keeps relayScript.
+const relayScriptPath = "/tmp/haco-relay.sh"
+
 // forward is one relay: listen on ListenPort under Service's name, send to Target.
 type forward struct {
 	Service    string
@@ -152,15 +203,21 @@ func groupForwards(forwards []forward) []forwarderGroup {
 	return groups
 }
 
-// command is what the forwarder container runs: one busybox `nc` listener per
-// relay, each handing every connection to a second `nc` towards the target.
+// command is what the forwarder container runs: it writes relayScript (from
+// $HACO_RELAY, see env) to a file, then one busybox `nc` listener per relay
+// hands every caller to its own copy of the script towards the target.
 func (g forwarderGroup) command() []string {
-	var parts []string
+	parts := []string{fmt.Sprintf(`printf '%%s\n' "$HACO_RELAY" >%s || exit 1;`, relayScriptPath)}
 	for _, f := range g.Forwards {
 		host, port, _ := net.SplitHostPort(f.Target)
-		parts = append(parts, fmt.Sprintf("nc -ll -p %d -e nc %s %s &", f.ListenPort, host, port))
+		parts = append(parts, fmt.Sprintf("nc -ll -p %d -e setsid sh %s %s %s &", f.ListenPort, relayScriptPath, host, port))
 	}
 	return []string{"sh", "-c", strings.Join(parts, " ") + " wait"}
+}
+
+// env is the forwarder container's environment: the relay script itself.
+func (g forwarderGroup) env() []string {
+	return []string{"HACO_RELAY=" + relayScript}
 }
 
 // hash identifies what a forwarder does, so one whose relays changed is
@@ -168,6 +225,7 @@ func (g forwarderGroup) command() []string {
 func (g forwarderGroup) hash(image string) string {
 	h := sha256.New()
 	fmt.Fprintln(h, image)
+	fmt.Fprintln(h, relayScript) // a new relay replaces forwarders running the old one
 	for _, f := range g.Forwards {
 		fmt.Fprintf(h, "%s %d %s\n", f.Service, f.ListenPort, f.Target)
 	}
@@ -214,6 +272,7 @@ func (d *Docker) SyncForwarders(ctx context.Context, project string, groups []fo
 			&container.Config{
 				Image: image,
 				Cmd:   g.command(),
+				Env:   g.env(),
 				Labels: map[string]string{
 					forwarderLabel:        "true",
 					forwarderProjectLabel: project,

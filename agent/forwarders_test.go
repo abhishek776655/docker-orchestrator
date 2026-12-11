@@ -101,7 +101,12 @@ func TestForwarderCommandAndHash(t *testing.T) {
 	if len(cmd) != 3 || cmd[0] != "sh" || cmd[1] != "-c" {
 		t.Fatalf("command = %v", cmd)
 	}
-	for _, want := range []string{"nc -ll -p 5000 -e nc 192.168.1.18 5600 &", "nc -ll -p 3306 -e nc 192.168.1.18 3306 &", "wait"} {
+	for _, want := range []string{
+		`printf '%s\n' "$HACO_RELAY" >/tmp/haco-relay.sh || exit 1;`,
+		"nc -ll -p 5000 -e setsid sh /tmp/haco-relay.sh 192.168.1.18 5600 &",
+		"nc -ll -p 3306 -e setsid sh /tmp/haco-relay.sh 192.168.1.18 3306 &",
+		"wait",
+	} {
 		if !strings.Contains(cmd[2], want) {
 			t.Errorf("script %q is missing %q", cmd[2], want)
 		}

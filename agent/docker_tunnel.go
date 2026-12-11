@@ -2,9 +2,12 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"strconv"
+	"syscall"
 	"time"
 
 	"github.com/docker/docker/api/types"
@@ -111,8 +114,17 @@ func (d *Docker) DialContainerPort(ctx context.Context, key string, port int) (i
 	if ip == "" {
 		return nil, fmt.Errorf("%s has no network address", key)
 	}
-	if conn, err := directDial(ctx, ip, port); err == nil {
-		return conn, nil
+	if !d.noDirectDial.Load() {
+		conn, err := directDial(ctx, ip, port)
+		if err == nil {
+			return conn, nil
+		}
+		// Refused means the address was reached and only the port is
+		// closed: a direct dial can still work for this node later.
+		if !errors.Is(err, syscall.ECONNREFUSED) && ctx.Err() == nil {
+			d.noDirectDial.Store(true)
+			log.Printf("container addresses are not reachable from this process (%v); forwarding through a helper container from now on", err)
+		}
 	}
 	return d.dialThroughHelper(ctx, netName, ip, port)
 }
@@ -150,7 +162,7 @@ func (d *Docker) dialThroughHelper(ctx context.Context, netName, ip string, port
 	}
 	created, err := d.cli.ContainerCreate(ctx,
 		&container.Config{
-			Image: image, Cmd: []string{"nc", ip, strconv.Itoa(port)},
+			Image: image, Cmd: []string{"sh", "-c", relayScript, "sh", ip, strconv.Itoa(port)},
 			AttachStdin: true, AttachStdout: true, OpenStdin: true, StdinOnce: true,
 			Labels: map[string]string{"haco.tunnel-helper": "1"},
 		},
