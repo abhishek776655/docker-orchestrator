@@ -78,6 +78,9 @@ type Agent struct {
 	inflight sync.WaitGroup // workload handlers still running
 
 	awake keepAwake // holds the machine awake while it runs workloads
+
+	exportMu    sync.Mutex
+	exportHolds map[string]time.Time // workloads kept stopped while their volumes are copied for a move
 }
 
 const memorySampleInterval = 10 * time.Second
@@ -237,6 +240,9 @@ func (a *Agent) Run(ctx context.Context) error {
 				if len(ctl.LoadImages) > 0 {
 					go a.loadImages(ctx, ctl.LoadImages)
 				}
+				for _, req := range ctl.ExportVolumes {
+					go a.exportWorkloadVolumes(ctx, req)
+				}
 			}
 		}
 	}()
@@ -302,6 +308,9 @@ type controlResponse struct {
 	RemoveVolumes []string `json:"remove_volumes"`
 	// LoadImages lists `haco image push` archives to fetch and `docker load`.
 	LoadImages []loadImage `json:"load_images"`
+	// ExportVolumes lists workloads moving to another node whose volume
+	// data to stop, copy and upload.
+	ExportVolumes []volumeExportRequest `json:"export_volumes"`
 }
 
 type loadImage struct {
@@ -492,8 +501,12 @@ func (a *Agent) pollAndExecute(ctx context.Context) error {
 
 	assignedHere, executable := splitAssignments(assignments)
 	a.syncForwardersFor(ctx, assignments)
+	a.dropExportHoldsExcept(assignedHere)
 	for _, rec := range executable {
 		rec := rec
+		if a.heldForExport(rec.Key(), time.Now()) {
+			continue // stopped for a move that is copying its data
+		}
 		// Each workload in its own goroutine; one still being handled from an
 		// earlier tick is skipped and picked up again once it finishes.
 		a.dispatch(rec.Key(), func() { a.handle(ctx, rec) })

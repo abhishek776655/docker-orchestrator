@@ -354,8 +354,9 @@ export const api = {
   },
   // Runs a service on another node and restarts what depends on it so those
   // services get its new address. force places it even if the scheduler
-  // rejects the node; acceptEmptyVolume is needed for a service with a
-  // node-local volume (the data stays on the old node).
+  // rejects the node. A service with a node-local volume takes a copy of its
+  // data along (the old node must be online, and the call lasts as long as
+  // the copy); acceptEmptyVolume starts it empty instead.
   moveWorkload: async (project: string, service: string, revision: string, body: { node: string; force: boolean; acceptEmptyVolume: boolean }): Promise<{ from: string; to: string; restarted: string[] }> => {
     const path = [project, service, revision].map(encodeURIComponent).join('/')
     const res = await postJson(`/v1/workloads/${path}/move`, { node: body.node, force: body.force, accept_empty_volume: body.acceptEmptyVolume })

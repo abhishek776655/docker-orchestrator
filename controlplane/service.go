@@ -64,6 +64,9 @@ type Service struct {
 	rescheduleAfter time.Duration
 	// nodeReqs queues restarts and image deletions for agents' control polls.
 	nodeReqs nodeRequests
+	// volumeExports holds moves waiting on the old node's agent to upload
+	// the service's volume data (see volume_export.go).
+	volumeExports volumeExportState
 	// imagePushes holds `haco image push` archives until nodes load them.
 	imagePushes imagePushState
 	// tunnels holds interactive sessions (exec, port-forward) being joined.
@@ -996,13 +999,33 @@ type SubmitResult struct {
 // file, or --pin-host/--pin-node at deploy time) — only the "no pin at
 // all, so reuse wherever it already landed" path is affected.
 func (svc *Service) Submit(ctx context.Context, w model.Workload, fresh bool) (*SubmitResult, error) {
+	w, result, err := svc.place(ctx, w, fresh)
+	if err != nil {
+		return result, err
+	}
+	rec := store.WorkloadRecord{
+		Workload: w,
+		Status:   model.StatusAssigned,
+		NodeID:   result.Decision.Selected,
+	}
+	if err := svc.store.CreateWorkload(ctx, rec); err != nil {
+		return result, fmt.Errorf("persist workload: %w", err)
+	}
+	result.Workload = &rec
+	return result, nil
+}
+
+// place is Submit without persisting anything: it picks w's node and
+// returns w with its storage pin settled for that node. A move uses it to
+// learn the target is acceptable before stopping the service where it runs.
+func (svc *Service) place(ctx context.Context, w model.Workload, fresh bool) (model.Workload, *SubmitResult, error) {
 	nodes, err := svc.listNodesForScheduling(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list nodes: %w", err)
+		return w, nil, fmt.Errorf("list nodes: %w", err)
 	}
 	cpuMem, ports, err := svc.store.ActiveReservations(ctx, w.Key())
 	if err != nil {
-		return nil, fmt.Errorf("load reservations: %w", err)
+		return w, nil, fmt.Errorf("load reservations: %w", err)
 	}
 
 	if !fresh && w.Storage.Class == model.NodeLocalPersistent && w.Storage.PinnedNodeID == "" {
@@ -1020,13 +1043,13 @@ func (svc *Service) Submit(ctx context.Context, w model.Workload, fresh bool) (*
 		sched.SeedReservation(nodeID, res, ports[nodeID])
 	}
 	if err := svc.seedWorkloadCounts(ctx, sched, []string{w.Key()}); err != nil {
-		return nil, err
+		return w, nil, err
 	}
 
 	decision, schedErr := sched.Schedule(w)
 	result := &SubmitResult{Decision: decision}
 	if schedErr != nil {
-		return result, schedErr
+		return w, result, schedErr
 	}
 
 	if w.DesiredState == "" {
@@ -1045,16 +1068,7 @@ func (svc *Service) Submit(ctx context.Context, w model.Workload, fresh bool) (*
 		// a brand-new empty volume (see decision.Warnings for the notice).
 		w.Storage.PinnedNodeID = decision.Selected
 	}
-	rec := store.WorkloadRecord{
-		Workload: w,
-		Status:   model.StatusAssigned,
-		NodeID:   decision.Selected,
-	}
-	if err := svc.store.CreateWorkload(ctx, rec); err != nil {
-		return result, fmt.Errorf("persist workload: %w", err)
-	}
-	result.Workload = &rec
-	return result, nil
+	return w, result, nil
 }
 
 // GetWorkload returns one workload's current status.

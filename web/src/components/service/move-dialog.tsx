@@ -23,7 +23,8 @@ interface Props {
 /**
  * Moves one service to another node. Its container is removed from the old
  * node and started on the new one; the services that depend on it restart so
- * their address for it points at the new node.
+ * their address for it points at the new node. A service with a node-local
+ * volume takes a copy of its data along unless told to start empty.
  */
 export function MoveDialog({ project, service, revision, currentNode, stateful, dependents, nodes, open, onOpenChange, onMoved }: Props) {
   const queryClient = useQueryClient()
@@ -53,7 +54,7 @@ export function MoveDialog({ project, service, revision, currentNode, stateful, 
     setForce(false)
     setTarget(id)
   }
-  const ready = !!target && (!stateful || emptyVolume) && !move.isPending
+  const ready = !!target && !move.isPending
 
   return (
     <Dialog open={open} onOpenChange={(o) => !move.isPending && onOpenChange(o)}>
@@ -100,13 +101,19 @@ export function MoveDialog({ project, service, revision, currentNode, stateful, 
             <div className="flex flex-col gap-2 rounded-lg border border-warn/40 bg-warn-soft p-3 text-[13px] text-warn-fg">
               <span className="flex items-start gap-2">
                 <AlertTriangle className="mt-0.5 size-4 flex-none" aria-hidden="true" />
-                <span>
-                  It keeps data in a volume on <span className="font-mono">{label(currentNode)}</span>. The data is not copied: on <span className="font-mono">{label(target)}</span> it starts with an empty volume. The old data stays on {label(currentNode)}, unused.
-                </span>
+                {emptyVolume ? (
+                  <span>
+                    It starts with an empty volume on <span className="font-mono">{label(target)}</span>. Its data stays on {label(currentNode)}, unused.
+                  </span>
+                ) : (
+                  <span>
+                    It keeps data in a volume on <span className="font-mono">{label(currentNode)}</span>. It is stopped there and its data is copied to <span className="font-mono">{label(target)}</span> before it starts, so it is down while the copy runs. A large volume takes a while. {label(currentNode)} must be online.
+                  </span>
+                )}
               </span>
               <label className="flex items-start gap-2.5">
                 <input type="checkbox" className="mt-0.5 size-4" checked={emptyVolume} onChange={(e) => setEmptyVolume(e.target.checked)} />
-                <span>Start it with an empty volume on {label(target)}.</span>
+                <span>Don't copy the data: start it with an empty volume on {label(target)}.</span>
               </label>
             </div>
           )}
@@ -129,7 +136,7 @@ export function MoveDialog({ project, service, revision, currentNode, stateful, 
             Cancel
           </Button>
           <Button type="button" disabled={!ready || (rejected && !force)} onClick={() => move.mutate()}>
-            {move.isPending ? 'Moving…' : rejected && force ? 'Move anyway' : 'Move service'}
+            {move.isPending ? (stateful && !emptyVolume ? 'Copying data…' : 'Moving…') : rejected && force ? 'Move anyway' : 'Move service'}
           </Button>
         </div>
       </DialogContent>

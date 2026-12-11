@@ -56,7 +56,7 @@ func TestMoveRunsTheServiceOnTheNewNodeAndRestartsDependents(t *testing.T) {
 	}
 }
 
-func TestMoveNeedsAnAcceptedEmptyVolumeForAStatefulService(t *testing.T) {
+func TestMoveOfAStatefulServiceTakesItsVolumePinAlong(t *testing.T) {
 	svc, s := twoNodeService(t)
 	ctx := context.Background()
 	db := record("shop", "db", "n1", model.StatusReady)
@@ -64,13 +64,8 @@ func TestMoveNeedsAnAcceptedEmptyVolumeForAStatefulService(t *testing.T) {
 	if err := s.CreateWorkload(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.MoveWorkload(ctx, "shop/db/latest", "n2", false, false); !errors.Is(err, ErrMoveNeedsEmptyVolume) {
-		t.Fatalf("err = %v, want ErrMoveNeedsEmptyVolume", err)
-	}
-	if got, _ := svc.GetWorkload(ctx, "shop/db/latest"); got.NodeID != "n1" {
-		t.Fatalf("refused move must change nothing, db is on %s", got.NodeID)
-	}
-	if _, err := svc.MoveWorkload(ctx, "shop/db/latest", "n2", false, true); err != nil {
+	// No volume holds data on n1, so there is nothing to copy.
+	if _, err := svc.MoveWorkload(ctx, "shop/db/latest", "n2", false, false); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := svc.GetWorkload(ctx, "shop/db/latest")

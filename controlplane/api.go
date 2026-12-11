@@ -64,6 +64,8 @@ func NewHandler(svc *Service) http.Handler {
 	mux.HandleFunc("POST /v1/admin/shutdown", svc.handleShutdown)
 	mux.HandleFunc("POST /v1/admin/nodes/{id}/rename", svc.refuseDuringShutdown(svc.handleRenameNode))
 	mux.HandleFunc("POST /v1/agent/{node}/rename-commit", svc.handleRenameCommit)
+	mux.HandleFunc("POST /v1/agent/{node}/volume-export/{project}/{service}/{revision}/{index}", svc.handleVolumeExport)
+	mux.HandleFunc("POST /v1/agent/{node}/volume-export-done/{project}/{service}/{revision}", svc.handleVolumeExportDone)
 
 	mux.HandleFunc("GET /v1/services/{project}/{service}", svc.handleListServiceInstances)
 	mux.HandleFunc("GET /v1/services/{project}", svc.handleListProjectServices)
@@ -97,6 +99,8 @@ func NewAgentHandler(svc *Service) http.Handler {
 	mux.Handle("GET /v1/agent/{node}/build-ssh/{project}/{service}/{revision}", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleBuildSSH)))
 	mux.Handle("GET /v1/agent/{node}/volume-context/{project}/{service}/{revision}/{index}", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleVolumeContext)))
 	mux.Handle("GET /v1/agent/{node}/volume-seed/{project}/{service}/{revision}/{index}", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleVolumeSeed)))
+	mux.Handle("POST /v1/agent/{node}/volume-export/{project}/{service}/{revision}/{index}", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleVolumeExport)))
+	mux.Handle("POST /v1/agent/{node}/volume-export-done/{project}/{service}/{revision}", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleVolumeExportDone)))
 	mux.Handle("POST /v1/agent/status", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleReportStatus)))
 	mux.Handle("GET /v1/agent/{node}/log-requests", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleTakeLiveLogRequests)))
 	mux.Handle("POST /v1/agent/{node}/log-response", svc.joinManager.authenticateAgent(http.HandlerFunc(svc.handleDeliverLiveLogs)))
