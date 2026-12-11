@@ -17,8 +17,8 @@ function pct(used: number, cap: number) {
 export function MiniBar({ used, cap, unit }: { used: number; cap: number; unit: string }) {
   const p = pct(used, cap)
   return (
-    <div className="flex min-w-[120px] flex-col gap-1">
-      <span className="font-mono text-xs">
+    <div className="flex min-w-[104px] flex-col gap-1">
+      <span className="whitespace-nowrap font-mono text-xs">
         {used.toFixed(1)} / {cap.toFixed(1)} {unit}
       </span>
       <div className="h-1.5 overflow-hidden rounded-full bg-off-soft">
@@ -46,7 +46,7 @@ export function NodesPage() {
   const names = Object.fromEntries(nodes.map((n) => [n.id, n.name]))
 
   return (
-    <main className="mx-auto flex max-w-[1180px] flex-col gap-6 p-6">
+    <main className="mx-auto flex max-w-[1480px] flex-col gap-6 p-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="m-0 text-2xl font-semibold tracking-tight">Nodes</h1>
@@ -72,49 +72,53 @@ export function NodesPage() {
         </Card>
       )}
       <Card className="overflow-x-auto">
-        <table className="w-full min-w-[1000px] border-collapse">
+        <table className="w-full min-w-[860px] border-collapse">
           <thead>
             <tr className="text-left text-xs text-muted-foreground">
-              {['Node', 'State', 'CPU reserved', 'Memory reserved', 'RAM used', 'GPU', 'Thermal', 'Workloads', 'Heartbeat'].map((h) => (
-                <th key={h} className="px-4 py-3 font-medium">{h}</th>
+              {['Node', 'State', 'CPU reserved', 'Memory reserved', 'RAM used', 'Hardware', 'Workloads'].map((h) => (
+                <th key={h} className="whitespace-nowrap px-3 py-3 font-medium first:pl-4 last:pr-4">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
             {nodes.map((n) => (
               <tr key={n.id} className="border-t border-muted align-middle">
-                <td className="px-4 py-3">
+                <td className="py-3 pl-4 pr-3">
                   <Link to={`/nodes/${encodeURIComponent(n.id)}`} className="flex items-center gap-3 no-underline">
                     <OsMonitor os={n.os} size={36} dim={n.state === 'offline'} />
                     <span className="flex flex-col leading-tight">
                       <span className="whitespace-nowrap font-mono font-medium text-foreground underline">{n.name}</span>
-                      <span className="whitespace-nowrap text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {n.name !== n.id && `${n.id} · `}{n.address} · {OS_LABEL[n.os]} · {n.arch}{n.isHost ? ' · host' : ''}
                       </span>
                     </span>
                   </Link>
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={stateTone(n.state)}>{STATE_LABEL[n.state]}</Badge>
                     {n.maybeAsleep && <Badge tone="warn" title="No heartbeat from a laptop: most likely asleep. Its containers were left in place.">may be asleep</Badge>}
                     {n.isLaptop && !n.maybeAsleep && <Badge tone="off" title="Treated as a laptop: stateful services prefer other nodes.">laptop</Badge>}
                   </div>
+                  <span className="mt-1 block whitespace-nowrap font-mono text-[11px] text-muted-foreground" title="Last heartbeat">
+                    {n.heartbeatAgeSec === null ? 'no heartbeat yet' : `seen ${ageLabel(n.heartbeatAgeSec)} ago`}
+                  </span>
                 </td>
-                <td className="px-4 py-3"><MiniBar used={n.cpuUsed} cap={n.cpuCap} unit="cores" /></td>
-                <td className="px-4 py-3"><MiniBar used={n.memUsed} cap={n.memCap} unit="GiB" /></td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3"><MiniBar used={n.cpuUsed} cap={n.cpuCap} unit="cores" /></td>
+                <td className="px-3 py-3"><MiniBar used={n.memUsed} cap={n.memCap} unit="GiB" /></td>
+                <td className="px-3 py-3">
                   {n.memLive === null ? <span className="text-muted-foreground">—</span> : <MiniBar used={n.memLive} cap={n.detected.mem} unit="GiB" />}
                 </td>
-                <td className="px-4 py-3 text-[13px]">{n.gpus.length ? n.gpus.map((g) => g.Model).join(', ') : <span className="text-muted-foreground">none</span>}</td>
-                <td className="px-4 py-3 text-[13px]">{thermalLabel(n)}</td>
-                <td className="px-4 py-3 font-mono">{running(n)}</td>
-                <td className="px-4 py-3 font-mono text-[13px]">{n.heartbeatAgeSec === null ? 'never' : `${ageLabel(n.heartbeatAgeSec)} ago`}</td>
+                <td className="px-3 py-3 text-[13px]">
+                  <span className="block whitespace-nowrap">{n.gpus.length ? n.gpus.map((g) => g.Model).join(', ') : <span className="text-muted-foreground">No GPU</span>}</span>
+                  <span className="block whitespace-nowrap text-xs text-muted-foreground">{thermalLabel(n)}</span>
+                </td>
+                <td className="py-3 pl-3 pr-4 font-mono">{running(n)}</td>
               </tr>
             ))}
             {nodes.length === 0 && (
               <tr className="border-t border-muted">
-                <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">{nodesQ.isPending ? 'Loading…' : 'No nodes have joined yet.'}</td>
+                <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">{nodesQ.isPending ? 'Loading…' : 'No nodes have joined yet.'}</td>
               </tr>
             )}
           </tbody>
