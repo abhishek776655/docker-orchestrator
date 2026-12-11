@@ -59,6 +59,56 @@
   --color-sidebar-accent: #ffffff;
 }
 
+/* Dark theme: the same tokens, overridden when <html> has .dark
+   (set from Settings > Appearance, or by the operating system). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  color-scheme: dark;
+  --color-background: #18181b;
+  --color-foreground: #f4f4f5;
+  --color-card: #1f1f23;
+  --color-border: #2e2e33;
+  --color-muted: #27272a;
+  --color-muted-foreground: #a1a1aa;
+  --color-primary: #f4f4f5;
+  --color-primary-foreground: #18181b;
+  --color-primary-hover: #e4e4e7;
+  --color-primary-active: #ffffff;
+  --color-input: #3f3f46;
+  --color-ring: #7ea2e8;
+  --color-accent: #27272a;
+  --color-accent-foreground: #f4f4f5;
+
+  --shadow-xs: 0 1px 2px #00000040;
+  --shadow-surface: 0 1px 2px #00000033, 0 1px 3px #00000040;
+  --shadow-surface-hover: 0 2px 4px -1px #00000040, 0 4px 8px -2px #00000059;
+  --shadow-panel: 0 1px 2px #00000033, 0 1px 3px #00000040;
+  --shadow-popover: 0 2px 4px -2px #00000040, 0 8px 16px -4px #00000080;
+
+  --color-ok: #34b39c;
+  --color-ok-soft: #12302b;
+  --color-ok-fg: #7fd8c6;
+  --color-warn: #e0a23a;
+  --color-warn-soft: #34270e;
+  --color-warn-fg: #f2c46b;
+  --color-bad: #e5574e;
+  --color-bad-soft: #3a1715;
+  --color-bad-fg: #f3a19b;
+  --color-off: #8a8a93;
+  --color-off-soft: #2e2e33;
+  --color-off-fg: #d4d4d8;
+  --color-info: #7ea2e8;
+  --color-info-soft: #17243b;
+  --color-info-fg: #aac3f2;
+
+  --color-sidebar: #111113;
+  --color-sidebar-foreground: #a1a1aa;
+  --color-sidebar-accent: #27272a;
+
+  --dot-grid: #2e2e33;
+}
+
 @layer base {
   body {
     margin: 0;
@@ -80,6 +130,6 @@
 
 .dot-grid {
   background-color: var(--color-background);
-  background-image: radial-gradient(#d4d4d8 1px, transparent 1px);
+  background-image: radial-gradient(var(--dot-grid, #d4d4d8) 1px, transparent 1px);
   background-size: 20px 20px;
 }

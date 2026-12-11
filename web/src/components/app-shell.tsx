@@ -2,10 +2,11 @@ import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
-import { Activity, BadgeCheck, Cable, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Upload, X, type LucideIcon } from 'lucide-react'
+import { Activity, Cable, ChevronRight, LayoutDashboard, Layers, Network, PanelLeft, Server, Settings, Upload, X, type LucideIcon } from 'lucide-react'
 import { ErrorBoundary } from '@/components/error-boundary'
 import { LicenseBanner } from '@/components/license-banner'
 import { NotificationBell } from '@/components/notification-bell'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { api } from '@/lib/api'
 import { crumbsFor } from '@/lib/crumbs'
 import { cn } from '@/lib/utils'
@@ -38,7 +39,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { to: '/forwards', label: 'Port forwards', icon: Cable },
       { to: '/events', label: 'Events', icon: Activity },
-      { to: '/license', label: 'License', icon: BadgeCheck },
+      { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
 ]
@@ -253,6 +254,7 @@ export function AppShell() {
             <span aria-hidden="true" className="mr-1 h-4 w-px shrink-0 bg-border" />
             <Breadcrumbs />
             <div className="ml-auto flex shrink-0 items-center gap-1">
+              <ThemeToggle />
               <NotificationBell />
             </div>
           </header>

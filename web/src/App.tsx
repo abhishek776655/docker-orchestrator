@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/app-shell'
 import { ClusterPage } from '@/pages/cluster'
 import { DashboardPage } from '@/pages/dashboard'
@@ -10,7 +10,10 @@ import { NodesPage } from '@/pages/nodes'
 import { ProjectPage } from '@/pages/project'
 import { ServicePage } from '@/pages/service'
 import { ProjectsPage } from '@/pages/projects'
-import { LicensePage } from '@/pages/license'
+import { SettingsLayout } from '@/pages/settings/layout'
+import { AccountSettings } from '@/pages/settings/account'
+import { PlanSettings } from '@/pages/settings/plan'
+import { AppearanceSettings } from '@/pages/settings/appearance'
 import { ForwardsPage } from '@/pages/forwards'
 
 export default function App() {
@@ -27,7 +30,14 @@ export default function App() {
         <Route path="deploy" element={<DeployPage />} />
         <Route path="events" element={<EventsPage />} />
         <Route path="forwards" element={<ForwardsPage />} />
-        <Route path="license" element={<LicensePage />} />
+        <Route path="settings" element={<SettingsLayout />}>
+          <Route index element={<Navigate to="account" replace />} />
+          <Route path="account" element={<AccountSettings />} />
+          <Route path="plan" element={<PlanSettings />} />
+          <Route path="appearance" element={<AppearanceSettings />} />
+        </Route>
+        {/* The old License page lives on as Settings > Plan. */}
+        <Route path="license" element={<Navigate to="/settings/plan" replace />} />
         <Route path="*" element={<Placeholder title="Not found" />} />
       </Route>
     </Routes>

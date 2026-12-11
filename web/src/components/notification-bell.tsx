@@ -76,7 +76,7 @@ export function NotificationBell() {
         onClick={toggle}
         aria-expanded={open}
         aria-label={count ? `Notifications, ${count} new` : 'Notifications'}
-        className="relative flex size-9 items-center justify-center rounded-md border border-input bg-card shadow-xs text-zinc-700 hover:bg-muted"
+        className="relative flex size-9 items-center justify-center rounded-md border border-input bg-card shadow-xs text-foreground/80 hover:bg-muted"
       >
         <Bell className="size-[18px]" aria-hidden="true" />
         {count > 0 && (

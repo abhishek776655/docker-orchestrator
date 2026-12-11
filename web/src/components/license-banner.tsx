@@ -8,8 +8,8 @@ export function LicenseBanner() {
   const { pathname } = useLocation()
   const q = useQuery({ queryKey: ['license'], queryFn: licenseApi.status, refetchInterval: 60000, retry: false })
   const banner = bannerFor(q.data)
-  // The License page shows the same notice itself.
-  if (!banner || pathname === '/license') return null
+  // Settings > Plan shows the same notice itself.
+  if (!banner || pathname.startsWith('/settings')) return null
   return (
     <div
       role="status"
@@ -19,8 +19,8 @@ export function LicenseBanner() {
       )}
     >
       <span className="min-w-0">{banner.text}</span>
-      <Link to="/license" className="shrink-0 font-medium underline-offset-4 hover:underline">
-        License
+      <Link to="/settings/plan" className="shrink-0 font-medium underline-offset-4 hover:underline">
+        Plan
       </Link>
     </div>
   )

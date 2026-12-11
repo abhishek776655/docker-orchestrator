@@ -55,7 +55,7 @@ function NodeCard({ node, host = false, style, className }: { node: NodeView; ho
           className={cn(
             'flex flex-col items-center justify-center gap-1.5 rounded-xl border p-2.5 text-center no-underline outline-none transition-shadow',
             'focus-visible:ring-2 focus-visible:ring-primary hover:ring-2 hover:ring-primary',
-            host ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground shadow-sm',
+            host ? 'border-primary bg-primary text-primary-foreground dark:border-input dark:bg-muted dark:text-foreground' : 'border-border bg-card text-foreground shadow-sm',
             className,
           )}
         >
@@ -89,7 +89,7 @@ function ControlPlaneCard({ style, className }: { style?: CSSProperties; classNa
           to="/deploy"
           style={style}
           className={cn(
-            'flex flex-col items-center justify-center gap-1.5 rounded-xl border border-primary bg-primary p-2.5 text-center text-primary-foreground no-underline outline-none hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary',
+            'flex flex-col items-center justify-center gap-1.5 rounded-xl border border-primary bg-primary p-2.5 text-center text-primary-foreground no-underline dark:border-input dark:bg-muted dark:text-foreground outline-none hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary',
             className,
           )}
         >
@@ -135,7 +135,7 @@ function DiscoveredCard({ device, onClick, style, className }: { device: Discove
           onClick={onClick}
           style={style}
           className={cn(
-            'flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-zinc-400 bg-white/60 p-1.5 text-center text-muted-foreground outline-none hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary',
+            'flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-zinc-400 bg-white/60 p-1.5 dark:border-zinc-600 dark:bg-card/60 text-center text-muted-foreground outline-none hover:ring-2 hover:ring-primary focus-visible:ring-2 focus-visible:ring-primary',
             className,
           )}
         >

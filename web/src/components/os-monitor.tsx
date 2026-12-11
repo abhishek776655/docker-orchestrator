@@ -4,7 +4,7 @@ import type { OsKind } from '@/lib/cluster'
 export type MonitorTone = 'default' | 'inverse' | 'muted'
 
 const PALETTE: Record<MonitorTone, { frame: string; screen: string; apple: string; windows: string; body: string; belly: string; accent: string; plus: string }> = {
-  default: { frame: '#18181b', screen: '#27272a', apple: '#fafafa', windows: '#4da3ff', body: '#71717a', belly: '#fafafa', accent: '#f5a623', plus: '#fafafa' },
+  default: { frame: 'currentColor', screen: '#27272a', apple: '#fafafa', windows: '#4da3ff', body: '#71717a', belly: '#fafafa', accent: '#f5a623', plus: '#fafafa' },
   inverse: { frame: '#fafafa', screen: '#27272a', apple: '#fafafa', windows: '#4da3ff', body: '#71717a', belly: '#fafafa', accent: '#f5a623', plus: '#fafafa' },
   muted: { frame: '#a1a1aa', screen: '#e4e4e7', apple: '#71717a', windows: '#71717a', body: '#71717a', belly: '#fafafa', accent: '#a1a1aa', plus: '#63636b' },
 }
@@ -42,7 +42,7 @@ export function OsMonitor({ os, tone = 'default', size = 56, dim = false, classN
       fill="none"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={cn('shrink-0', className)}
+      className={cn('shrink-0', tone === 'default' && 'text-foreground', className)}
     >
       <rect x="2" y="2" width="52" height="34" rx="4" fill={c.screen} stroke={c.frame} strokeWidth="2.5" strokeDasharray={os === 'add' ? '5 4' : undefined} />
       <path d="M20 47h16M28 36v11" stroke={c.frame} strokeWidth="2.5" />

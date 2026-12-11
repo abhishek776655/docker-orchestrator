@@ -25,4 +25,9 @@ describe('crumbsFor', () => {
   it('decodes and re-encodes names', () => {
     expect(crumbsFor('/projects/my%20app')[1]).toEqual({ label: 'my app', mono: true })
   })
+
+  it('names settings sections', () => {
+    expect(crumbsFor('/settings/plan')).toEqual([{ label: 'Settings', to: '/settings' }, { label: 'Plan' }])
+    expect(crumbsFor('/settings')).toEqual([{ label: 'Settings' }])
+  })
 })

@@ -12,8 +12,10 @@ const SECTIONS: Record<string, string> = {
   deploy: 'Deploy',
   events: 'Events',
   forwards: 'Port forwards',
-  license: 'License',
+  settings: 'Settings',
 }
+
+const SETTINGS: Record<string, string> = { account: 'Account', plan: 'Plan', appearance: 'Appearance' }
 
 /**
  * The top bar's trail for a path, e.g. /projects/shop/services/db gives
@@ -26,6 +28,8 @@ export function crumbsFor(pathname: string, nodeName: (id: string) => string = (
   if (section === 'projects' && parts[1]) {
     out.push({ label: parts[1], to: `/projects/${encodeURIComponent(parts[1])}`, mono: true })
     if (parts[2] === 'services' && parts[3]) out.push({ label: parts[3], mono: true })
+  } else if (section === 'settings' && parts[1]) {
+    out.push({ label: SETTINGS[parts[1]] ?? parts[1] })
   } else if (section === 'nodes' && parts[1]) {
     out.push({ label: nodeName(parts[1]), mono: true })
   }
