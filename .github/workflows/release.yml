@@ -35,9 +35,19 @@ jobs:
           mkdir -p ../dist-web
           tar -czf ../dist-web/haco-web.tar.gz -C dist .
 
+      - name: Check the release token
+        env:
+          RELEASES_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$RELEASES_TOKEN" ]; then
+            echo "::error::Set the RELEASES_TOKEN secret: a token that can write to abhishek776655/haco-releases"
+            exit 1
+          fi
+
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: "~> v2"
           args: release --clean
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Releases are published to abhishek776655/haco-releases.
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}

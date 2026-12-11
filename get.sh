@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install haco from a GitHub release, picking the build for this machine.
 #
-#   curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh
+#   curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh
 #
 # Options (after `sh -s --` when piped):
 #   --node            worker node only: agent and haco (no control plane, no web console)
@@ -14,7 +14,7 @@
 # Needs curl or wget, tar, and shasum or sha256sum. macOS or Linux, arm64 or amd64.
 set -eu
 
-REPO="abhishek776655/docker-orchestrator"
+REPO="abhishek776655/haco-releases"
 NODE="${HACO_NODE:-}"
 VERSION="${HACO_VERSION:-}"
 DIR="${HACO_INSTALL_DIR:-$HOME/.local/bin}"

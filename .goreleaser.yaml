@@ -30,14 +30,6 @@ builds:
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Version={{.Version}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Commit={{.ShortCommit}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Date={{.Date}}
-  # Licensing (controlplane/license.go) is off in these builds until the
-  # account service and the production signing key exist. To turn it on,
-  # add to the controlplane build's ldflags below:
-  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.Enforce=true
-  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.PublicKey={{ .Env.HACO_LICENSE_PUBLIC_KEY }}
-  #   - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.AccountURL=https://<account domain>
-  # and set HACO_LICENSE_PUBLIC_KEY (from haco-license keygen) in the release
-  # workflow. Never ship Enforce=true with the default (test) public key.
   - id: controlplane
     main: ./cmd/controlplane
     binary: controlplane
@@ -50,6 +42,12 @@ builds:
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Version={{.Version}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Commit={{.ShortCommit}}
       - -X github.com/abhishek/hardware-aware-container-orchestrator/buildinfo.Date={{.Date}}
+      # Licensing on: free tier limits, keys from the account site. The
+      # public key is the production one (its private half signs keys on
+      # the account site; never commit that). Source builds keep limits off.
+      - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.Enforce=true
+      - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.PublicKey=ACE2rutOurqpQzJKu5sz1VqCGbn0cwOaQ67Ab3Wxbxs=
+      - -X github.com/abhishek/hardware-aware-container-orchestrator/licensing.AccountURL=https://haco-account.netlify.app
 
 archives:
   - id: haco
@@ -76,12 +74,19 @@ checksum:
     - glob: ./dist-web/haco-web.tar.gz
 
 changelog:
-  sort: asc
-  filters:
-    exclude: ["^docs:", "^test:"]
+  # Off: releases are public, the code repository is private, and commit
+  # messages describe internals. Write release notes on GitHub instead.
+  disable: true
 
 release:
+  # Releases go to a public repository of their own, so the code repository
+  # can stay private. The workflow's RELEASES_TOKEN can write there.
+  github:
+    owner: abhishek776655
+    name: haco-releases
   # The web console (built by the workflow) is one file for every platform:
-  # unpack it into ~/.haco/web.
+  # unpack it into ~/.haco/web. get.sh is attached so
+  # releases/latest/download/get.sh is the install command.
   extra_files:
     - glob: ./dist-web/haco-web.tar.gz
+    - glob: ./get.sh

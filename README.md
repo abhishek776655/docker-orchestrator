@@ -17,7 +17,7 @@ You need Docker on every machine, all on the same network.
 **1. Install** on every machine you want in the cluster:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh
+curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh
 ```
 
 It downloads the latest release for the machine's OS and CPU, checks it
@@ -67,7 +67,7 @@ Details on each step are under [Install](#install) and
 ### One command (no Go needed)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh
+curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh
 ```
 
 `get.sh` picks the build for macOS or Linux on arm64 or amd64 (the native
@@ -78,9 +78,9 @@ wget. Run it again to upgrade; a running agent picks up the new binary when
 it restarts. Options go after `sh -s --`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --node              # worker: agent and haco only
-curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --version v0.1.0    # a specific release
-curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --dir /usr/local/bin # another bin folder
+curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh -s -- --node              # worker: agent and haco only
+curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh -s -- --version v0.1.0    # a specific release
+curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh -s -- --dir /usr/local/bin # another bin folder
 ```
 
 ### From source

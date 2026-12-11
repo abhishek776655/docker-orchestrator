@@ -17,7 +17,7 @@ import (
 )
 
 // DefaultReleaseBase is where release archives are published.
-const DefaultReleaseBase = "https://github.com/abhishek776655/docker-orchestrator/releases/download"
+const DefaultReleaseBase = "https://github.com/abhishek776655/haco-releases/releases/download"
 
 // BinarySource decides which agent binary goes to a target.
 type BinarySource struct {

@@ -4,7 +4,7 @@ Turns this machine into a worker for a haco cluster. Docker must be running.
 
 1. Install, with one command:
 
-       curl -fsSL https://raw.githubusercontent.com/abhishek776655/docker-orchestrator/main/get.sh | sh -s -- --node
+       curl -fsSL https://github.com/abhishek776655/haco-releases/releases/latest/download/get.sh | sh -s -- --node
 
    (it puts `agent` and `haco` in `~/.local/bin`), or unpack this bundle
    (macOS or Linux, same CPU type as the bundle) and use `./agent`, `./haco`:
